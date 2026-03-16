@@ -1,0 +1,149 @@
+{% extends "admin/base.html" %}
+{% block title %}Rental Fleet – Admin{% endblock %}
+{% block page_title %}<h5 class="mb-0 fw-bold">🏍️ Rental Fleet Management</h5>{% endblock %}
+
+{% block extra_css %}
+<style>
+.bike-img { width:70px; height:46px; object-fit:cover; border-radius:8px; }
+.act-btn  { padding:.22rem .55rem; font-size:.75rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <span class="text-muted small">{{ bikes|length }} bike(s) in rental fleet</span>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.rentals') }}" class="btn btn-sm btn-outline-secondary">← All Rentals</a>
+    <a href="{{ url_for('admin.add_rental_bike') }}" class="btn btn-primary btn-sm">
+      <i class="fas fa-plus me-1"></i>Add Rental Bike
+    </a>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th>Photo</th>
+            <th>Name / Brand</th>
+            <th>Type</th>
+            <th>₹/Day</th>
+            <th>₹/Hr</th>
+            <th>Deposit</th>
+            <th>Min Days</th>
+            <th>Locations</th>
+            <th>Status</th>
+            <th class="text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for bike in bikes %}
+          <tr>
+            <td>
+              <img src="{{ bike.image }}" class="bike-img"
+                   onerror="this.src='https://placehold.co/70x46?text=🏍️'">
+            </td>
+            <td>
+              <div class="fw-semibold">{{ bike.name }}</div>
+              <div class="text-muted" style="font-size:.78rem">{{ bike.brand }}</div>
+            </td>
+            <td><span class="badge bg-secondary">{{ bike.type|title }}</span></td>
+            <td class="fw-bold text-success">₹{{ bike.rate_per_day }}</td>
+            <td class="text-primary fw-semibold">₹{{ bike.get('rate_per_hour', '—') }}</td>
+            <td>₹{{ bike.deposit_amount }}</td>
+            <td class="text-center">{{ bike.min_days }}d</td>
+            <td class="small text-muted" style="max-width:150px">
+              {{ (bike.pickup_locations or [])|join(', ')|truncate(38, True, '…') }}
+            </td>
+            <td>
+              <span class="badge {% if bike.available %}bg-success{% else %}bg-danger{% endif %}">
+                {{ 'Available' if bike.available else 'Unavailable' }}
+              </span>
+            </td>
+            <td>
+              <div class="d-flex gap-1 justify-content-center flex-wrap">
+
+                <!-- Toggle -->
+                <form method="post" action="{{ url_for('admin.toggle_rental_bike', bike_id=bike._id) }}">
+                  <button class="btn btn-sm act-btn {% if bike.available %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                    <i class="fas fa-{% if bike.available %}pause{% else %}play{% endif %}"></i>
+                    {{ 'Disable' if bike.available else 'Enable' }}
+                  </button>
+                </form>
+
+                <!-- Edit -->
+                <a href="{{ url_for('admin.edit_rental_bike', bike_id=bike._id) }}"
+                   class="btn btn-sm btn-outline-primary act-btn">
+                  <i class="fas fa-edit"></i> Edit
+                </a>
+
+                <!-- Delete -->
+                <form method="post" action="{{ url_for('admin.delete_rental_bike', bike_id=bike._id) }}"
+                      onsubmit="return confirm('Delete \'{{ bike.name }}\'? This cannot be undone.')">
+                  <button class="btn btn-sm btn-outline-danger act-btn">
+                    <i class="fas fa-trash"></i> Delete
+                  </button>
+                </form>
+
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="10" class="text-center py-5 text-muted">
+              <div style="font-size:3rem">🏍️</div>
+              <div class="fw-semibold mt-2">No rental bikes yet</div>
+              <a href="{{ url_for('admin.add_rental_bike') }}" class="btn btn-primary mt-3">
+                <i class="fas fa-plus me-1"></i>Add First Bike
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Stats row -->
+{% if bikes %}
+<div class="row g-3 mt-3">
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center p-3 rounded-3">
+      <div class="fs-3 fw-bold text-primary">{{ bikes|length }}</div>
+      <div class="text-muted small">Total Fleet</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center p-3 rounded-3">
+      <div class="fs-3 fw-bold text-success">
+        {{ bikes|selectattr('available','equalto',True)|list|length }}
+      </div>
+      <div class="text-muted small">Available</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center p-3 rounded-3">
+      <div class="fs-3 fw-bold" style="color:#FF6B00">
+        ₹{{ bikes|map(attribute='rate_per_day')|list|min }}
+      </div>
+      <div class="text-muted small">Lowest ₹/Day</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center p-3 rounded-3">
+      <div class="fs-3 fw-bold text-warning">
+        ₹{{ bikes|map(attribute='rate_per_day')|list|max }}
+      </div>
+      <div class="text-muted small">Highest ₹/Day</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

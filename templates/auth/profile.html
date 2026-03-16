@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}My Profile - BikeBazaar{% endblock %}
+
+{% block content %}
+<div class="py-3 bg-light border-bottom">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
+                <li class="breadcrumb-item active">Profile</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm text-center p-4">
+                <div class="profile-avatar mb-3">
+                    <div class="avatar-circle mx-auto">
+                        {{ user.name[0].upper() }}
+                    </div>
+                </div>
+                <h4 class="fw-bold mb-1">{{ user.name }}</h4>
+                <p class="text-muted">@{{ user.username }}</p>
+                <p class="text-muted small">{{ user.email }}</p>
+                {% if user.phone %}
+                    <p class="text-muted small">{{ user.phone }}</p>
+                {% endif %}
+                <div class="d-flex justify-content-center gap-3 mt-3">
+                    <div class="text-center">
+                        <div class="fw-bold fs-5">{{ bookings|length }}</div>
+                        <div class="text-muted small">Bookings</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="fw-bold fs-5">{{ wishlist_bikes|length }}</div>
+                        <div class="text-muted small">Wishlist</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-8">
+            <!-- Bookings -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="fas fa-calendar me-2"></i>My Bookings</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if bookings %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Booking ID</th>
+                                    <th>Bike</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for booking in bookings %}
+                                <tr>
+                                    <td><span class="badge bg-primary">{{ booking.booking_id }}</span></td>
+                                    <td>{{ booking.bike_name }}</td>
+                                    <td>{{ booking.booking_type|replace('_', ' ')|title }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if booking.status == 'confirmed' %}success{% elif booking.status == 'cancelled' %}danger{% else %}warning{% endif %}">
+                                            {{ booking.status|title }}
+                                        </span>
+                                    </td>
+                                    <td>{{ booking.created_at.strftime('%b %d') if booking.created_at else 'N/A' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-calendar-plus fs-2 mb-2"></i>
+                        <p>No bookings yet. <a href="{{ url_for('bikes.listing') }}">Browse bikes</a></p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Wishlist -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="fas fa-heart me-2"></i>My Wishlist</h5>
+                </div>
+                <div class="card-body">
+                    {% if wishlist_bikes %}
+                    <div class="row g-3">
+                        {% for bike in wishlist_bikes %}
+                        <div class="col-md-4">
+                            <div class="card border-0 shadow-sm">
+                                <img src="{{ bike.image }}" alt="{{ bike.name }}" 
+                                     class="card-img-top" style="height: 120px; object-fit: cover;">
+                                <div class="card-body p-2">
+                                    <h6 class="fw-semibold mb-1 small">{{ bike.name }}</h6>
+                                    <div class="text-accent fw-bold small">₹{{ "{:,.0f}".format(bike.price) }}</div>
+                                    <a href="{{ url_for('bikes.detail', bike_id=bike._id) }}" 
+                                       class="btn btn-outline-primary btn-sm w-100 mt-2">View</a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-heart fs-2 mb-2"></i>
+                        <p>No bikes in wishlist. <a href="{{ url_for('bikes.listing') }}">Add some bikes!</a></p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

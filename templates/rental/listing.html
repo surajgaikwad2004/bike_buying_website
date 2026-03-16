@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Rent a Bike – BikeBazaar{% endblock %}
+
+{% block extra_css %}
+<style>
+.rental-hero {
+  background: linear-gradient(135deg, #0f3460 0%, #533483 50%, #e94560 100%);
+  padding: 4rem 0 2rem;
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+.rental-hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.rental-badge { background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); }
+.rental-card { border-radius: 16px; transition: all .3s; overflow: hidden; }
+.rental-card:hover { transform: translateY(-6px); box-shadow: 0 12px 40px rgba(0,0,0,.15); }
+.rental-img { height: 200px; object-fit: cover; width: 100%; transition: transform .4s; }
+.rental-card:hover .rental-img { transform: scale(1.05); }
+.rate-badge {
+  position: absolute; bottom: 12px; right: 12px;
+  background: rgba(0,0,0,.75); color: white;
+  padding: 4px 12px; border-radius: 20px; font-weight: 700;
+}
+.avail-dot { width: 8px; height: 8px; border-radius: 50%; background: #0f9b58; display: inline-block; }
+.filter-pill {
+  border-radius: 20px; padding: .35rem 1rem; font-size: .85rem;
+  border: 2px solid #dee2e6; cursor: pointer; transition: all .2s;
+  background: white; font-weight: 500;
+}
+.filter-pill.active, .filter-pill:hover { border-color: #FF6B00; background: #fff3e8; color: #FF6B00; }
+.feature-tag { background: #f0f4ff; color: #3d5af1; border-radius: 4px; padding: 2px 8px; font-size: .72rem; font-weight: 600; }
+.why-rent-card { background: white; border-radius: 12px; padding: 1.5rem; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<div class="rental-hero">
+  <div class="container position-relative">
+    <div class="row align-items-center">
+      <div class="col-lg-7 py-3">
+        <div class="mb-3">
+          <span class="rental-badge badge px-3 py-2 rounded-pill fs-6">
+            🛵 {{ total }}+ Bikes Available to Rent
+          </span>
+        </div>
+        <h1 class="display-5 fw-bold mb-3">Rent a Bike,<br><span style="color:#ffd700">Ride Your Way</span></h1>
+        <p class="lead opacity-90 mb-4">From ₹250/day. Daily, weekly & monthly rentals. No ownership hassle — just ride.</p>
+        <div class="d-flex gap-3 flex-wrap">
+          <div class="d-flex align-items-center gap-2 text-white">
+            <i class="fas fa-check-circle text-success"></i> Helmet included
+          </div>
+          <div class="d-flex align-items-center gap-2 text-white">
+            <i class="fas fa-check-circle text-success"></i> Insurance covered
+          </div>
+          <div class="d-flex align-items-center gap-2 text-white">
+            <i class="fas fa-check-circle text-success"></i> 24/7 roadside assist
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5 d-none d-lg-block text-center">
+        <div class="row g-3">
+          {% set stats = [('₹250', 'Starting/day'), ('8+', 'Bike Models'), ('5', 'Cities'), ('4.6★', 'Rating')] %}
+          {% for val, lbl in stats %}
+          <div class="col-6">
+            <div class="rental-badge rounded-3 p-3 text-center">
+              <div class="fs-2 fw-bold" style="color:#ffd700">{{ val }}</div>
+              <div class="small opacity-75">{{ lbl }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="bg-white border-bottom py-3 sticky-top" style="top:66px;z-index:100">
+  <div class="container">
+    <form method="get" class="d-flex align-items-center gap-3 flex-wrap">
+      <input type="text" class="form-control" name="search" value="{{ search }}"
+             placeholder="Search bikes…" style="max-width:200px">
+
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('rental.listing') }}"
+           class="filter-pill {% if not bike_type %}active{% endif %}">All</a>
+        {% for t in types %}
+        <a href="{{ url_for('rental.listing', type=t, search=search) }}"
+           class="filter-pill {% if bike_type == t %}active{% endif %}">{{ t|title }}</a>
+        {% endfor %}
+      </div>
+
+      <select class="form-select" name="max_rate" style="max-width:160px" onchange="this.form.submit()">
+        <option value="">Any price/day</option>
+        <option value="400" {% if max_rate=='400' %}selected{% endif %}>Under ₹400</option>
+        <option value="800" {% if max_rate=='800' %}selected{% endif %}>Under ₹800</option>
+        <option value="1200" {% if max_rate=='1200' %}selected{% endif %}>Under ₹1200</option>
+        <option value="2000" {% if max_rate=='2000' %}selected{% endif %}>Under ₹2000</option>
+      </select>
+
+      <button class="btn btn-accent px-4">Search</button>
+      {% if bike_type or max_rate or search %}
+      <a href="{{ url_for('rental.listing') }}" class="btn btn-outline-secondary">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="container py-5">
+
+  <!-- Why rent section -->
+  <div class="row g-3 mb-5">
+    {% for icon, title, desc in [
+      ('fa-clock','Flexible Duration','Rent for a day, week or month'),
+      ('fa-shield-alt','Fully Insured','Comprehensive insurance included'),
+      ('fa-map-marker-alt','Multiple Pickup Points','Choose your nearest location'),
+      ('fa-headset','24/7 Support','Roadside assistance anytime'),
+    ] %}
+    <div class="col-md-3 col-6">
+      <div class="why-rent-card h-100">
+        <div class="mb-2"><i class="fas {{ icon }} fa-2x text-accent"></i></div>
+        <div class="fw-bold mb-1">{{ title }}</div>
+        <div class="text-muted small">{{ desc }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Bike grid -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="fw-bold mb-0">Available Bikes</h4>
+      <small class="text-muted">{{ total }} bikes found</small>
+    </div>
+  </div>
+
+  {% if bikes %}
+  <div class="row g-4">
+    {% for bike in bikes %}
+    <div class="col-lg-4 col-md-6">
+      <div class="rental-card card border-0 shadow-sm h-100">
+        <div class="position-relative overflow-hidden">
+          <img src="{{ bike.image }}" alt="{{ bike.name }}" class="rental-img">
+          <div class="rate-badge">₹{{ bike.rate_per_day }}/day</div>
+          <div style="position:absolute;top:10px;left:10px">
+            <span class="badge bg-dark bg-opacity-75">{{ bike.type|title }}</span>
+          </div>
+        </div>
+        <div class="card-body d-flex flex-column p-4">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <span class="text-muted small">{{ bike.brand }}</span>
+              <h5 class="fw-bold mb-0">{{ bike.name }}</h5>
+            </div>
+            <div class="text-end">
+              <div class="fw-bold text-warning small">
+                {% for i in range(1,6) %}{% if i <= bike.get('rating',4)|int %}★{% else %}☆{% endif %}{% endfor %}
+              </div>
+              <div class="text-muted" style="font-size:.7rem">{{ bike.get('total_rentals',0) }} rentals</div>
+            </div>
+          </div>
+
+          <!-- Specs row -->
+          <div class="row g-2 my-2 text-center">
+            <div class="col-4">
+              <div class="bg-light rounded p-1">
+                <div class="fw-semibold small">{{ bike.engine_cc }}cc</div>
+                <div class="text-muted" style="font-size:.65rem">Engine</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="bg-light rounded p-1">
+                <div class="fw-semibold small">{{ bike.mileage }}kmpl</div>
+                <div class="text-muted" style="font-size:.65rem">Mileage</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="bg-light rounded p-1">
+                <div class="fw-semibold small">{{ bike.min_days }}d min</div>
+                <div class="text-muted" style="font-size:.65rem">Minimum</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Features -->
+          <div class="d-flex flex-wrap gap-1 mb-3">
+            {% for f in (bike.features or []) | list | batch(3) | first | default([]) %}
+            <span class="feature-tag">{{ f }}</span>
+            {% endfor %}
+          </div>
+
+          <!-- Pickup locations -->
+          <div class="text-muted small mb-3">
+            <i class="fas fa-map-marker-alt me-1 text-danger"></i>
+            {{ (bike.pickup_locations or []) | join(', ') | truncate(40, True, '…') }}
+          </div>
+
+          <div class="mt-auto">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div>
+                <span class="fs-5 fw-bold text-accent">₹{{ bike.rate_per_day }}</span>
+                <span class="text-muted small">/day</span>
+              </div>
+              <div class="text-muted small">
+                <span class="avail-dot me-1"></span>Available
+              </div>
+            </div>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('rental.detail', bike_id=bike._id) }}"
+                 class="btn btn-outline-primary flex-grow-1">View Details</a>
+              <a href="{{ url_for('rental.book', bike_id=bike._id) }}"
+                 class="btn btn-accent">Rent Now</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination -->
+  {% if total_pages > 1 %}
+  <nav class="mt-5">
+    <ul class="pagination justify-content-center">
+      {% for p in range(1, total_pages+1) %}
+      <li class="page-item {% if p==page %}active{% endif %}">
+        <a class="page-link" href="?page={{ p }}&type={{ bike_type }}&max_rate={{ max_rate }}&search={{ search }}">{{ p }}</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="text-center py-5">
+    <div class="display-1 mb-3">🛵</div>
+    <h4>No bikes available</h4>
+    <p class="text-muted">Try adjusting your filters</p>
+    <a href="{{ url_for('rental.listing') }}" class="btn btn-primary">Clear Filters</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

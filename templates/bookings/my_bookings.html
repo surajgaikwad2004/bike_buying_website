@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}My Bookings - BikeBazaar{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="fw-bold mb-4"><i class="fas fa-calendar me-2 text-primary"></i>My Bookings</h2>
+    
+    {% if bookings %}
+    <div class="row g-4">
+        {% for booking in bookings %}
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-3">
+                            <small class="text-muted">Booking ID</small>
+                            <div class="fw-bold text-primary">{{ booking.booking_id }}</div>
+                            <small class="text-muted">{{ booking.created_at.strftime('%b %d, %Y') if booking.created_at else 'N/A' }}</small>
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted">Bike</small>
+                            <div class="fw-bold">{{ booking.bike_name }}</div>
+                            <div class="text-accent fw-semibold">₹{{ "{:,.0f}".format(booking.bike_price) }}</div>
+                        </div>
+                        <div class="col-md-2">
+                            <small class="text-muted">Type</small>
+                            <div>{{ booking.booking_type|replace('_', ' ')|title }}</div>
+                        </div>
+                        <div class="col-md-3 text-md-end">
+                            <span class="badge bg-{% if booking.status == 'confirmed' %}success{% elif booking.status == 'cancelled' %}danger{% else %}warning text-dark{% endif %} px-3 py-2">
+                                {{ booking.status|title }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <div class="display-1 mb-3">📋</div>
+        <h4>No bookings yet</h4>
+        <p class="text-muted">Ready to book your dream bike?</p>
+        <a href="{{ url_for('bikes.listing') }}" class="btn btn-primary mt-2">Browse Bikes</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

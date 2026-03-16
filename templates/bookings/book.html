@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Book {{ bike.name }} - BikeBazaar{% endblock %}
+
+{% block content %}
+<div class="py-3 bg-light border-bottom">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('bikes.detail', bike_id=bike._id) }}">{{ bike.name }}</a></li>
+                <li class="breadcrumb-item active">Book Now</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row g-4 justify-content-center">
+        <div class="col-lg-4">
+            <!-- Bike Summary -->
+            <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
+                <img src="{{ bike.image }}" alt="{{ bike.name }}" class="card-img-top" style="height: 200px; object-fit: cover;">
+                <div class="card-body">
+                    <span class="badge bg-primary mb-2">{{ bike.brand }}</span>
+                    <h5 class="fw-bold">{{ bike.name }}</h5>
+                    <div class="fs-4 fw-bold text-accent mb-3">₹{{ "{:,.0f}".format(bike.price) }}</div>
+                    <div class="row g-2 text-center">
+                        <div class="col-4">
+                            <div class="bg-light rounded p-2">
+                                <div class="fw-semibold small">{{ bike.engine_cc }}cc</div>
+                                <div class="text-muted" style="font-size:0.65rem">Engine</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="bg-light rounded p-2">
+                                <div class="fw-semibold small">{{ bike.mileage }} kmpl</div>
+                                <div class="text-muted" style="font-size:0.65rem">Mileage</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="bg-light rounded p-2">
+                                <div class="fw-semibold small">{{ bike.fuel_type }}</div>
+                                <div class="text-muted" style="font-size:0.65rem">Fuel</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-primary text-white p-4">
+                    <h4 class="fw-bold mb-1"><i class="fas fa-calendar-check me-2"></i>Book Your Bike</h4>
+                    <p class="mb-0 opacity-75">Fill in your details to complete the booking</p>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post">
+                        <!-- Booking Type -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Booking Type *</label>
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <input type="radio" class="btn-check" name="booking_type" id="test_ride" value="test_ride" checked>
+                                    <label class="btn btn-outline-primary w-100" for="test_ride">
+                                        <i class="fas fa-car-side d-block mb-1"></i>Test Ride
+                                    </label>
+                                </div>
+                                <div class="col-4">
+                                    <input type="radio" class="btn-check" name="booking_type" id="enquiry" value="enquiry">
+                                    <label class="btn btn-outline-primary w-100" for="enquiry">
+                                        <i class="fas fa-info-circle d-block mb-1"></i>Enquiry
+                                    </label>
+                                </div>
+                                <div class="col-4">
+                                    <input type="radio" class="btn-check" name="booking_type" id="purchase" value="purchase">
+                                    <label class="btn btn-outline-primary w-100" for="purchase">
+                                        <i class="fas fa-shopping-cart d-block mb-1"></i>Purchase
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Full Name *</label>
+                                <input type="text" class="form-control" name="name" 
+                                       value="{{ session.get('name', '') }}" required placeholder="Your name">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Phone Number *</label>
+                                <input type="tel" class="form-control" name="phone" required placeholder="+91 98765 43210">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Email Address *</label>
+                                <input type="email" class="form-control" name="email" required placeholder="your@email.com">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Address</label>
+                                <textarea class="form-control" name="address" rows="2" placeholder="Your address"></textarea>
+                            </div>
+                            
+                            <!-- Preferred Color -->
+                            {% if bike.color %}
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Preferred Color</label>
+                                <select class="form-select" name="color">
+                                    <option value="">Select color</option>
+                                    {% for c in bike.color %}
+                                        <option value="{{ c }}">{{ c }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Preferred Date</label>
+                                <input type="date" class="form-control" name="preferred_date" 
+                                       min="{{ now.strftime('%Y-%m-%d') if now else '' }}">
+                            </div>
+                            
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Additional Notes</label>
+                                <textarea class="form-control" name="notes" rows="3" 
+                                          placeholder="Any special requirements or questions..."></textarea>
+                            </div>
+                        </div>
+                        
+                        <!-- Summary Box -->
+                        <div class="bg-light rounded-3 p-3 my-4">
+                            <h6 class="fw-semibold mb-2">Booking Summary</h6>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Bike</span>
+                                <span class="fw-semibold">{{ bike.name }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Ex-showroom Price</span>
+                                <span class="fw-semibold text-accent">₹{{ "{:,.0f}".format(bike.price) }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Booking Fee</span>
+                                <span class="badge bg-success">FREE</span>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-accent btn-lg w-100">
+                            <i class="fas fa-check-circle me-2"></i>Confirm Booking
+                        </button>
+                        
+                        <p class="text-muted text-center mt-3 small">
+                            By booking, you agree to our Terms of Service. No payment required at this stage.
+                        </p>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

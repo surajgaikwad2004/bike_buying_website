@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Payment Failed – BikeBazaar{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-6 text-center">
+      <div class="card border-0 shadow-lg rounded-4 p-5">
+        <div style="font-size:5rem;margin-bottom:1rem">❌</div>
+        <h2 class="fw-bold mb-3 text-danger">Payment Failed</h2>
+        <p class="text-muted lead mb-2">{{ reason }}</p>
+        <p class="text-muted small mb-4">Your account has not been charged. Please try again.</p>
+
+        <div class="alert alert-info border-0 text-start mb-4">
+          <i class="fas fa-lightbulb me-2"></i>
+          <strong>Common reasons:</strong> Insufficient balance · Wrong OTP · Card declined · Network timeout
+        </div>
+
+        <div class="d-flex gap-3 justify-content-center flex-wrap">
+          <a href="javascript:history.back()" class="btn btn-accent btn-lg px-4">
+            <i class="fas fa-redo me-2"></i>Try Again
+          </a>
+          <a href="{{ url_for('inquiries.contact') }}" class="btn btn-outline-secondary btn-lg px-4">
+            <i class="fas fa-headset me-2"></i>Contact Support
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

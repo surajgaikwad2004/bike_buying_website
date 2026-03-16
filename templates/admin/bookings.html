@@ -1,0 +1,71 @@
+{% extends "admin/base.html" %}
+{% block title %}Bookings - Admin{% endblock %}
+{% block page_title %}<h5 class="mb-0 fw-bold">📅 Manage Bookings</h5>{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm">
+    <div class="card-header">
+        <h6 class="mb-0 fw-bold">All Bookings ({{ bookings|length }})</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Booking ID</th>
+                        <th>Customer</th>
+                        <th>Bike</th>
+                        <th>Type</th>
+                        <th>Phone</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Update</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in bookings %}
+                    <tr>
+                        <td><span class="badge bg-primary">{{ b.booking_id }}</span></td>
+                        <td>
+                            <div class="fw-semibold">{{ b.name }}</div>
+                            <small class="text-muted">{{ b.email }}</small>
+                        </td>
+                        <td>
+                            <div class="fw-semibold small">{{ b.bike_name }}</div>
+                            <small class="text-success">₹{{ "{:,.0f}".format(b.bike_price) }}</small>
+                        </td>
+                        <td><span class="badge bg-info text-dark">{{ b.booking_type|replace('_',' ')|title }}</span></td>
+                        <td>{{ b.phone }}</td>
+                        <td>
+                            <div class="small">{{ b.created_at.strftime('%b %d, %Y') if b.created_at else 'N/A' }}</div>
+                            {% if b.preferred_date %}
+                                <small class="text-muted">Preferred: {{ b.preferred_date }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if b.status == 'confirmed' %}success{% elif b.status == 'cancelled' %}danger{% else %}warning text-dark{% endif %}">
+                                {{ b.status|title }}
+                            </span>
+                        </td>
+                        <td>
+                            <form method="post" action="{{ url_for('admin.update_booking_status', booking_id=b._id) }}">
+                                <div class="input-group input-group-sm" style="min-width: 150px;">
+                                    <select class="form-select form-select-sm" name="status">
+                                        {% for s in ['pending', 'confirmed', 'completed', 'cancelled'] %}
+                                        <option value="{{ s }}" {% if b.status == s %}selected{% endif %}>{{ s|title }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button class="btn btn-sm btn-primary" type="submit">✓</button>
+                                </div>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="text-center text-muted py-4">No bookings yet</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

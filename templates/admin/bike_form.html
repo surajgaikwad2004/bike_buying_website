@@ -1,0 +1,117 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ action }} Bike - Admin{% endblock %}
+{% block page_title %}<h5 class="mb-0 fw-bold">{{ action }} Bike</h5>{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <form method="post">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Bike Name *</label>
+                    <input type="text" class="form-control" name="name" required
+                           value="{{ bike.name if bike else '' }}" placeholder="e.g., Royal Enfield Classic 350">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Brand *</label>
+                    <input type="text" class="form-control" name="brand" required
+                           value="{{ bike.brand if bike else '' }}" placeholder="e.g., Royal Enfield">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Type *</label>
+                    <select class="form-select" name="type" required>
+                        {% for t in ['sports', 'commuter', 'cruiser', 'adventure', 'scooter', 'electric'] %}
+                        <option value="{{ t }}" {% if bike and bike.type == t %}selected{% endif %}>{{ t|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Price (₹) *</label>
+                    <input type="number" class="form-control" name="price" required
+                           value="{{ bike.price if bike else '' }}" placeholder="150000">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Engine (CC) *</label>
+                    <input type="number" class="form-control" name="engine_cc" required
+                           value="{{ bike.engine_cc if bike else '' }}" placeholder="350">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Mileage (kmpl) *</label>
+                    <input type="number" class="form-control" name="mileage" required
+                           value="{{ bike.mileage if bike else '' }}" placeholder="35">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Fuel Type</label>
+                    <select class="form-select" name="fuel_type">
+                        {% for f in ['Petrol', 'Diesel', 'Electric', 'CNG'] %}
+                        <option value="{{ f }}" {% if bike and bike.fuel_type == f %}selected{% endif %}>{{ f }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Top Speed (km/h)</label>
+                    <input type="number" class="form-control" name="top_speed"
+                           value="{{ bike.top_speed if bike else '' }}" placeholder="130">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Weight (kg)</label>
+                    <input type="number" class="form-control" name="weight"
+                           value="{{ bike.weight if bike else '' }}" placeholder="180">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Seat Height (mm)</label>
+                    <input type="number" class="form-control" name="seat_height"
+                           value="{{ bike.specs.seat_height if bike and bike.specs else '' }}" placeholder="800">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Transmission</label>
+                    <input type="text" class="form-control" name="transmission"
+                           value="{{ bike.specs.transmission if bike and bike.specs else '' }}" placeholder="5-Speed">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Brakes</label>
+                    <input type="text" class="form-control" name="brakes"
+                           value="{{ bike.specs.brakes if bike and bike.specs else '' }}" placeholder="Disc/Disc">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Colors (comma separated)</label>
+                    <input type="text" class="form-control" name="color"
+                           value="{{ bike.color|join(', ') if bike and bike.color else '' }}" 
+                           placeholder="Red, Black, Blue">
+                </div>
+                <div class="col-12">
+                    <label class="form-label fw-semibold">Image URL</label>
+                    <input type="url" class="form-control" name="image"
+                           value="{{ bike.image if bike else '' }}" 
+                           placeholder="https://example.com/bike-image.jpg">
+                </div>
+                <div class="col-12">
+                    <label class="form-label fw-semibold">Description *</label>
+                    <textarea class="form-control" name="description" rows="4" required
+                              placeholder="Describe the bike...">{{ bike.description if bike else '' }}</textarea>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="featured" id="featured"
+                               {% if bike and bike.featured %}checked{% endif %}>
+                        <label class="form-check-label fw-semibold" for="featured">Featured Bike</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="in_stock" id="in_stock"
+                               {% if not bike or bike.in_stock %}checked{% endif %}>
+                        <label class="form-check-label fw-semibold" for="in_stock">In Stock</label>
+                    </div>
+                </div>
+                <div class="col-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-5">
+                        <i class="fas fa-save me-2"></i>{{ action }} Bike
+                    </button>
+                    <a href="{{ url_for('admin.bikes') }}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

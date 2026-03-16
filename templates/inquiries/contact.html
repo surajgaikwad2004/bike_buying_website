@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Contact Us - BikeBazaar{% endblock %}
+
+{% block content %}
+<div class="py-3 bg-light border-bottom">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
+                <li class="breadcrumb-item active">Contact</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold">Get in Touch</h2>
+        <p class="text-muted lead">Have questions? We're here to help you find your perfect bike</p>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Contact Info -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-4">Contact Information</h5>
+                    
+                    <div class="contact-info-item d-flex align-items-start mb-4">
+                        <div class="contact-icon me-3">
+                            <i class="fas fa-map-marker-alt text-accent fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">Visit Us</div>
+                            <p class="text-muted small mb-0">123 Bike Street, Andheri West<br>Mumbai, Maharashtra 400058</p>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-info-item d-flex align-items-start mb-4">
+                        <div class="contact-icon me-3">
+                            <i class="fas fa-phone text-accent fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">Call Us</div>
+                            <p class="text-muted small mb-0">+91 98765 43210<br>+91 87654 32109</p>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-info-item d-flex align-items-start mb-4">
+                        <div class="contact-icon me-3">
+                            <i class="fas fa-envelope text-accent fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">Email Us</div>
+                            <p class="text-muted small mb-0">info@bikebazaar.com<br>sales@bikebazaar.com</p>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-info-item d-flex align-items-start">
+                        <div class="contact-icon me-3">
+                            <i class="fas fa-clock text-accent fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">Working Hours</div>
+                            <p class="text-muted small mb-0">Mon-Sat: 9AM - 7PM<br>Sunday: 10AM - 5PM</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Inquiry Form -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-5">
+                    <h5 class="fw-bold mb-4">Send an Inquiry</h5>
+                    <form method="post">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Your Name *</label>
+                                <input type="text" class="form-control" name="name" required 
+                                       value="{{ session.get('name', '') }}" placeholder="John Doe">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Email Address *</label>
+                                <input type="email" class="form-control" name="email" required placeholder="john@example.com">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Phone Number</label>
+                                <input type="tel" class="form-control" name="phone" placeholder="+91 98765 43210">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Inquiry Type</label>
+                                <select class="form-select" name="inquiry_type">
+                                    <option value="general" {% if inquiry_type == 'general' %}selected{% endif %}>General Inquiry</option>
+                                    <option value="price" {% if inquiry_type == 'price' %}selected{% endif %}>Price Inquiry</option>
+                                    <option value="test_ride" {% if inquiry_type == 'test_ride' %}selected{% endif %}>Test Ride Request</option>
+                                    <option value="service" {% if inquiry_type == 'service' %}selected{% endif %}>Service & Maintenance</option>
+                                    <option value="complaint" {% if inquiry_type == 'complaint' %}selected{% endif %}>Complaint</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Bike of Interest</label>
+                                <input type="text" class="form-control" name="bike_name" 
+                                       value="{{ bike_name }}" placeholder="e.g., Royal Enfield Classic 350">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Subject</label>
+                                <input type="text" class="form-control" name="subject" placeholder="Brief subject of your inquiry">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Message *</label>
+                                <textarea class="form-control" name="message" rows="5" required 
+                                          placeholder="Please describe your inquiry in detail..."></textarea>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary btn-lg px-5">
+                                    <i class="fas fa-paper-plane me-2"></i>Send Inquiry
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

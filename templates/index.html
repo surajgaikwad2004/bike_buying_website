@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+
+{% block title %}BikeBazaar - Find Your Perfect Ride{% endblock %}
+
+{% block content %}
+
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="hero-bg"></div>
+    <div class="container position-relative">
+        <div class="row align-items-center min-vh-80">
+            <div class="col-lg-6 text-white py-5">
+                <div class="hero-badge mb-3">
+                    <span class="badge bg-accent-light text-accent px-3 py-2 rounded-pill">
+                        🏍️ {{ total_bikes }}+ Bikes Available
+                    </span>
+                </div>
+                <h1 class="display-4 fw-bold mb-4 lh-sm">
+                    Find Your<br>
+                    <span class="text-accent">Perfect Ride</span>
+                </h1>
+                <p class="lead mb-4 text-light opacity-90">
+                    Browse {{ total_bikes }} bikes from {{ total_brands }} top brands. Compare specs, read reviews, and book your dream bike today.
+                </p>
+                
+                <!-- Search Bar -->
+                <form action="{{ url_for('main.search') }}" method="get" class="hero-search mb-4">
+                    <div class="input-group input-group-lg shadow-lg">
+                        <span class="input-group-text bg-white border-0 ps-3">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="text" class="form-control border-0" name="q" 
+                               placeholder="Search by bike name, brand...">
+                        <button class="btn btn-accent px-4" type="submit">Search</button>
+                    </div>
+                </form>
+                
+                <div class="d-flex gap-3 flex-wrap">
+                    <a href="{{ url_for('bikes.listing') }}" class="btn btn-accent btn-lg px-4">
+                        <i class="fas fa-list me-2"></i>Browse All Bikes
+                    </a>
+                    <a href="{{ url_for('main.compare') }}" class="btn btn-outline-light btn-lg px-4">
+                        <i class="fas fa-balance-scale me-2"></i>Compare Bikes
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 d-none d-lg-block">
+                <div class="hero-stats">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="stat-card">
+                                <div class="stat-number">{{ total_bikes }}+</div>
+                                <div class="stat-label">Bikes Listed</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-card">
+                                <div class="stat-number">{{ total_brands }}+</div>
+                                <div class="stat-label">Top Brands</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-card">
+                                <div class="stat-number">5000+</div>
+                                <div class="stat-label">Happy Customers</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-card">
+                                <div class="stat-number">4.8★</div>
+                                <div class="stat-label">Average Rating</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Promo Banner -->
+<section class="promo-banner py-4">
+    <div class="container">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="promo-card text-center p-4">
+                    <div class="promo-icon mb-2">🎯</div>
+                    <h6 class="fw-bold mb-1">Free Test Ride</h6>
+                    <small class="text-muted">Book a test ride at your doorstep</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="promo-card text-center p-4 featured-promo">
+                    <div class="promo-icon mb-2">💰</div>
+                    <h6 class="fw-bold mb-1">Best Price Guarantee</h6>
+                    <small class="text-muted">We match any dealer's price</small>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="promo-card text-center p-4">
+                    <div class="promo-icon mb-2">🛡️</div>
+                    <h6 class="fw-bold mb-1">5-Year Warranty</h6>
+                    <small class="text-muted">Complete peace of mind</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Browse by Category -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="section-header text-center mb-5">
+            <h2 class="fw-bold">Browse by Category</h2>
+            <p class="text-muted">Find the perfect bike for your riding style</p>
+        </div>
+        <div class="row g-4">
+            {% set categories = [
+                {'type': 'sports', 'icon': '🏎️', 'name': 'Sports', 'desc': 'High performance'},
+                {'type': 'commuter', 'icon': '🚗', 'name': 'Commuter', 'desc': 'Daily use'},
+                {'type': 'cruiser', 'icon': '🛣️', 'name': 'Cruiser', 'desc': 'Highway touring'},
+                {'type': 'adventure', 'icon': '🏔️', 'name': 'Adventure', 'desc': 'Off-road ready'},
+                {'type': 'scooter', 'icon': '🛵', 'name': 'Scooter', 'desc': 'Urban mobility'},
+            ] %}
+            {% for cat in categories %}
+            <div class="col-6 col-md-4 col-lg-2">
+                <a href="{{ url_for('bikes.listing', type=cat.type) }}" class="category-card text-decoration-none">
+                    <div class="card border-0 shadow-sm text-center p-3 h-100">
+                        <div class="category-icon mb-2">{{ cat.icon }}</div>
+                        <h6 class="fw-semibold mb-1">{{ cat.name }}</h6>
+                        <small class="text-muted">{{ cat.desc }}</small>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+            <div class="col-6 col-md-4 col-lg-2">
+                <a href="{{ url_for('bikes.listing') }}" class="category-card text-decoration-none">
+                    <div class="card border-0 shadow-sm text-center p-3 h-100 bg-accent">
+                        <div class="category-icon mb-2">🔍</div>
+                        <h6 class="fw-semibold mb-1 text-white">View All</h6>
+                        <small class="text-white opacity-75">All categories</small>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Bikes -->
+<section class="py-5">
+    <div class="container">
+        <div class="section-header d-flex justify-content-between align-items-center mb-5">
+            <div>
+                <h2 class="fw-bold mb-1">Featured Bikes</h2>
+                <p class="text-muted mb-0">Handpicked by our experts</p>
+            </div>
+            <a href="{{ url_for('bikes.listing') }}" class="btn btn-outline-primary">
+                View All <i class="fas fa-arrow-right ms-1"></i>
+            </a>
+        </div>
+        
+        <div class="row g-4">
+            {% for bike in featured_bikes %}
+            <div class="col-lg-4 col-md-6">
+                <div class="bike-card card border-0 shadow-sm h-100">
+                    <div class="bike-image-wrapper">
+                        <img src="{{ bike.image }}" alt="{{ bike.name }}" class="card-img-top bike-img">
+                        <div class="bike-badges">
+                            <span class="badge bg-success">Featured</span>
+                            {% if bike.in_stock %}
+                                <span class="badge bg-primary ms-1">In Stock</span>
+                            {% endif %}
+                        </div>
+                        <div class="bike-type-badge">{{ bike.type|title }}</div>
+                        <button class="wishlist-btn" data-bike-id="{{ bike._id }}" title="Add to wishlist">
+                            <i class="fas fa-heart"></i>
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span class="text-muted small">{{ bike.brand }}</span>
+                                <h5 class="card-title fw-bold mb-0">{{ bike.name }}</h5>
+                            </div>
+                            <div class="text-end">
+                                <div class="bike-price fw-bold text-accent">₹{{ "{:,.0f}".format(bike.price) }}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="bike-specs-mini row g-2 my-3">
+                            <div class="col-4 text-center">
+                                <div class="spec-mini">
+                                    <i class="fas fa-tachometer-alt text-muted mb-1"></i>
+                                    <div class="fw-semibold small">{{ bike.engine_cc }}cc</div>
+                                    <div class="text-muted" style="font-size:0.7rem">Engine</div>
+                                </div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="spec-mini border-start border-end">
+                                    <i class="fas fa-gas-pump text-muted mb-1"></i>
+                                    <div class="fw-semibold small">{{ bike.mileage }} kmpl</div>
+                                    <div class="text-muted" style="font-size:0.7rem">Mileage</div>
+                                </div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div class="spec-mini">
+                                    <i class="fas fa-bolt text-muted mb-1"></i>
+                                    <div class="fw-semibold small">{{ bike.top_speed }} km/h</div>
+                                    <div class="text-muted" style="font-size:0.7rem">Top Speed</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('bikes.detail', bike_id=bike._id) }}" 
+                               class="btn btn-primary flex-grow-1">
+                                View Details
+                            </a>
+                            <a href="{{ url_for('payment.checkout', bike_id=bike._id) }}" 
+                               class="btn btn-accent">
+                                <i class="fas fa-lock me-1"></i>Buy
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Why Choose Us -->
+<section class="py-5 bg-dark text-white">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Why Choose BikeBazaar?</h2>
+            <p class="text-light opacity-75">We make bike buying simple, transparent, and exciting</p>
+        </div>
+        <div class="row g-4 text-center">
+            <div class="col-md-3">
+                <div class="why-card p-4">
+                    <div class="why-icon mb-3">📊</div>
+                    <h5 class="fw-bold">Expert Comparisons</h5>
+                    <p class="text-light opacity-75 small">Compare up to 3 bikes side-by-side with detailed specs</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="why-card p-4">
+                    <div class="why-icon mb-3">⭐</div>
+                    <h5 class="fw-bold">Verified Reviews</h5>
+                    <p class="text-light opacity-75 small">Real reviews from verified bike owners</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="why-card p-4">
+                    <div class="why-icon mb-3">🤝</div>
+                    <h5 class="fw-bold">Dealer Network</h5>
+                    <p class="text-light opacity-75 small">Connected to 500+ authorized dealers across India</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="why-card p-4">
+                    <div class="why-icon mb-3">🏆</div>
+                    <h5 class="fw-bold">Best Prices</h5>
+                    <p class="text-light opacity-75 small">Get the best on-road price with exclusive offers</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5 cta-section">
+    <div class="container text-center">
+        <h2 class="fw-bold mb-3">Ready to Find Your Dream Bike?</h2>
+        <p class="lead text-muted mb-4">Join thousands of happy riders who found their perfect bike on BikeBazaar</p>
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+            <a href="{{ url_for('auth.register') }}" class="btn btn-accent btn-lg px-5">
+                Get Started Free
+            </a>
+            <a href="{{ url_for('inquiries.contact') }}" class="btn btn-outline-primary btn-lg px-5">
+                <i class="fas fa-phone me-2"></i>Talk to Expert
+            </a>
+        </div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Wishlist toggle on home page
+document.querySelectorAll('.wishlist-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const bikeId = this.dataset.bikeId;
+        toggleWishlist(bikeId, this);
+    });
+});
+
+function toggleWishlist(bikeId, btn) {
+    fetch(`/wishlist/toggle/${bikeId}`, {method: 'POST'})
+        .then(r => r.json())
+        .then(data => {
+            if (data.error && data.redirect) {
+                window.location.href = data.redirect;
+                return;
+            }
+            btn.classList.toggle('active', data.status === 'added');
+            showToast(data.message, data.status === 'added' ? 'success' : 'info');
+        })
+        .catch(() => showToast('Please login first!', 'warning'));
+}
+</script>
+{% endblock %}

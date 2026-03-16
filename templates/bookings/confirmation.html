@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Booking Confirmed - BikeBazaar{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-lg rounded-4 text-center">
+                <div class="card-body p-5">
+                    <div class="success-icon mb-4">
+                        <div class="rounded-circle bg-success d-inline-flex align-items-center justify-content-center" 
+                             style="width: 80px; height: 80px;">
+                            <i class="fas fa-check text-white fs-2"></i>
+                        </div>
+                    </div>
+                    <h2 class="fw-bold mb-2">Booking Confirmed! 🎉</h2>
+                    <p class="text-muted mb-4">Your booking has been successfully placed. Our team will contact you shortly.</p>
+                    
+                    <div class="booking-id-display p-3 bg-primary bg-opacity-10 rounded-3 mb-4">
+                        <small class="text-muted d-block">Your Booking ID</small>
+                        <span class="fs-3 fw-bold text-primary">{{ booking.booking_id }}</span>
+                    </div>
+                    
+                    <div class="booking-details text-start bg-light rounded-3 p-4 mb-4">
+                        <h6 class="fw-bold mb-3">Booking Details</h6>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <small class="text-muted">Bike</small>
+                                <div class="fw-semibold">{{ booking.bike_name }}</div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Brand</small>
+                                <div class="fw-semibold">{{ booking.bike_brand }}</div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Price</small>
+                                <div class="fw-semibold text-accent">₹{{ "{:,.0f}".format(booking.bike_price) }}</div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Type</small>
+                                <div class="fw-semibold">{{ booking.booking_type|replace('_', ' ')|title }}</div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Name</small>
+                                <div class="fw-semibold">{{ booking.name }}</div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Phone</small>
+                                <div class="fw-semibold">{{ booking.phone }}</div>
+                            </div>
+                            {% if booking.preferred_date %}
+                            <div class="col-6">
+                                <small class="text-muted">Preferred Date</small>
+                                <div class="fw-semibold">{{ booking.preferred_date }}</div>
+                            </div>
+                            {% endif %}
+                            {% if booking.color %}
+                            <div class="col-6">
+                                <small class="text-muted">Color</small>
+                                <div class="fw-semibold">{{ booking.color }}</div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info border-0 text-start">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Our sales representative will call you within <strong>24 hours</strong> on {{ booking.phone }} to confirm your booking.
+                    </div>
+                    
+                    <div class="d-flex gap-3 justify-content-center mt-4">
+                        <a href="{{ url_for('bikes.listing') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-list me-2"></i>Browse More Bikes
+                        </a>
+                        <a href="{{ url_for('bookings.my_bookings') }}" class="btn btn-primary">
+                            <i class="fas fa-calendar me-2"></i>My Bookings
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

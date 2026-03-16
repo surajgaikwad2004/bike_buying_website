@@ -1,0 +1,401 @@
+{% extends "base.html" %}
+{% block title %}Checkout – {{ bike.name }} | BikeBazaar{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── checkout page ───────────────────────────────────────── */
+.checkout-hero {
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  padding: 3rem 0 1.5rem;
+  color: white;
+}
+.checkout-card { border-radius: 16px; overflow: hidden; }
+.step-badge {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--accent, #FF6B00);
+  color: white; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.payment-method-btn {
+  border: 2px solid #dee2e6;
+  border-radius: 12px; cursor: pointer;
+  transition: all .2s; padding: 1rem;
+  background: white; width: 100%;
+  text-align: center;
+}
+.payment-method-btn:hover,
+.payment-method-btn.selected { border-color: #FF6B00; background: #fff8f4; }
+.payment-method-btn .pm-icon { font-size: 1.8rem; }
+.trust-badge { font-size: 0.8rem; color: #6c757d; }
+.summary-row { display: flex; justify-content: space-between; padding: .4rem 0; }
+.summary-row.total { font-size: 1.1rem; font-weight: 700; border-top: 2px solid #dee2e6; padding-top: .8rem; margin-top: .4rem; }
+/* demo banner */
+.demo-banner {
+  background: linear-gradient(90deg, #ffecd2, #fcb69f);
+  border-radius: 8px; padding: .75rem 1rem;
+  font-size: .875rem; font-weight: 600;
+}
+/* loader overlay */
+#payLoader {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.6); z-index: 9999;
+  flex-direction: column; align-items: center; justify-content: center;
+  color: white; font-size: 1.2rem;
+}
+#payLoader.active { display: flex; }
+.spin { width: 60px; height: 60px; border: 6px solid rgba(255,255,255,.3);
+        border-top-color: #FF6B00; border-radius: 50%;
+        animation: spin 1s linear infinite; margin-bottom: 1rem; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Loading overlay -->
+<div id="payLoader">
+  <div class="spin"></div>
+  <div>Processing payment… please wait</div>
+</div>
+
+<!-- Hero breadcrumb -->
+<div class="checkout-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-2" style="--bs-breadcrumb-divider-color:rgba(255,255,255,.5)">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-white-50">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('bikes.detail', bike_id=bike._id) }}" class="text-white-50">{{ bike.name }}</a></li>
+        <li class="breadcrumb-item active text-white">Checkout</li>
+      </ol>
+    </nav>
+    <h2 class="fw-bold mb-0">Secure Checkout</h2>
+    <p class="text-white-50 mb-0"><i class="fas fa-lock me-1"></i>256-bit SSL encrypted payment</p>
+  </div>
+</div>
+
+{% if not payment_live %}
+<div class="container mt-3">
+  <div class="demo-banner">
+    🧪 <strong>Demo Mode</strong> — No real money is charged. Use any card details to simulate payment.
+    &nbsp;|&nbsp; To enable live payments: set <code>PAYMENT_ENABLED=true</code> and add your Razorpay keys.
+  </div>
+</div>
+{% endif %}
+
+<div class="container py-4">
+  <div class="row g-4">
+
+    <!-- LEFT: Payment form -->
+    <div class="col-lg-7">
+
+      <!-- Step 1 – Contact -->
+      <div class="card border-0 shadow-sm checkout-card mb-4">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-4 d-flex align-items-center gap-2">
+            <span class="step-badge">1</span> Contact Details
+          </h5>
+          <div class="row g-3" id="contactForm">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Full Name *</label>
+              <input class="form-control" id="payerName"
+                     value="{{ session.get('name','') }}" placeholder="John Doe">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Phone *</label>
+              <input class="form-control" id="payerPhone" placeholder="+91 98765 43210">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">Email *</label>
+              <input class="form-control" type="email" id="payerEmail" placeholder="john@example.com">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">Delivery / Dealership Address</label>
+              <textarea class="form-control" id="payerAddress" rows="2"
+                        placeholder="Your address or preferred dealership city"></textarea>
+            </div>
+            {% if bike.color %}
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Preferred Color</label>
+              <select class="form-select" id="payerColor">
+                <option value="">Select color</option>
+                {% for c in bike.color %}
+                  <option>{{ c }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            {% endif %}
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Preferred Delivery Date</label>
+              <input type="date" class="form-control" id="payerDate">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 – Payment method -->
+      <div class="card border-0 shadow-sm checkout-card mb-4">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-4 d-flex align-items-center gap-2">
+            <span class="step-badge">2</span> Payment Method
+          </h5>
+          <div class="row g-3 mb-3" id="methodPicker">
+            <div class="col-4">
+              <button class="payment-method-btn selected" data-method="card" onclick="selectMethod(this)">
+                <div class="pm-icon">💳</div>
+                <div class="fw-semibold small mt-1">Card</div>
+              </button>
+            </div>
+            <div class="col-4">
+              <button class="payment-method-btn" data-method="upi" onclick="selectMethod(this)">
+                <div class="pm-icon">📱</div>
+                <div class="fw-semibold small mt-1">UPI</div>
+              </button>
+            </div>
+            <div class="col-4">
+              <button class="payment-method-btn" data-method="netbanking" onclick="selectMethod(this)">
+                <div class="pm-icon">🏦</div>
+                <div class="fw-semibold small mt-1">Net Banking</div>
+              </button>
+            </div>
+          </div>
+          <p class="text-muted small mb-0">
+            <i class="fas fa-info-circle me-1 text-primary"></i>
+            Razorpay securely processes your payment. BikeBazaar never stores card data.
+          </p>
+        </div>
+      </div>
+
+      <!-- Trust badges -->
+      <div class="d-flex gap-4 trust-badge px-1 flex-wrap">
+        <span><i class="fas fa-shield-alt text-success me-1"></i>Secure Payment</span>
+        <span><i class="fas fa-lock text-primary me-1"></i>SSL Encrypted</span>
+        <span><i class="fas fa-undo text-warning me-1"></i>Refundable Deposit</span>
+        <span><i class="fas fa-headset text-info me-1"></i>24/7 Support</span>
+      </div>
+    </div>
+
+    <!-- RIGHT: Order summary -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm checkout-card sticky-top" style="top:80px">
+        <!-- Bike image header -->
+        <div style="position:relative; height:180px; overflow:hidden;">
+          <img src="{{ bike.image }}" alt="{{ bike.name }}"
+               style="width:100%; height:100%; object-fit:cover;">
+          <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.6),transparent)"></div>
+          <div style="position:absolute;bottom:12px;left:16px;color:white">
+            <span class="badge bg-primary me-1">{{ bike.brand }}</span>
+            <span class="badge bg-secondary">{{ bike.type|title }}</span>
+          </div>
+        </div>
+
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-0">{{ bike.name }}</h5>
+          <p class="text-muted small mb-3">{{ bike.engine_cc }}cc · {{ bike.mileage }} kmpl · {{ bike.fuel_type }}</p>
+
+          <!-- Price breakdown -->
+          <div class="summary-row"><span class="text-muted">Ex-showroom price</span><span class="fw-semibold">₹{{ "{:,.0f}".format(bike.price) }}</span></div>
+          <div class="summary-row"><span class="text-muted">Registration &amp; Insurance</span><span class="text-muted">At dealership</span></div>
+          <div class="summary-row"><span class="text-muted">Processing fee</span><span class="text-success fw-semibold">FREE</span></div>
+          <div class="summary-row total">
+            <span>Token Amount (Pay Now)</span>
+            <span class="text-accent">₹{{ "{:,.0f}".format(deposit) }}</span>
+          </div>
+          <p class="text-muted" style="font-size:.75rem">
+            Balance ₹{{ "{:,.0f}".format(bike.price - deposit) }} payable at dealership on delivery.
+          </p>
+
+          <!-- Pay button -->
+          <button class="btn btn-accent btn-lg w-100 mt-2 fw-bold" id="payBtn" onclick="startPayment()">
+            <i class="fas fa-lock me-2"></i>Pay ₹{{ "{:,.0f}".format(deposit) }} Securely
+          </button>
+
+          {% if not payment_live %}
+          <p class="text-center text-muted mt-2" style="font-size:.75rem">
+            🧪 Demo mode – no real charge
+          </p>
+          {% endif %}
+
+          <!-- Accepted cards -->
+          <div class="text-center mt-3">
+            <small class="text-muted d-block mb-1">Accepted payments</small>
+            <span class="badge bg-light text-dark border me-1">Visa</span>
+            <span class="badge bg-light text-dark border me-1">Mastercard</span>
+            <span class="badge bg-light text-dark border me-1">UPI</span>
+            <span class="badge bg-light text-dark border me-1">Net Banking</span>
+            <span class="badge bg-light text-dark border">Wallets</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Razorpay checkout SDK -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+const BIKE_ID    = "{{ bike._id }}";
+const DEPOSIT    = {{ deposit }};
+const KEY_ID     = "{{ key_id }}";
+const DEMO_MODE  = {{ 'true' if not payment_live else 'false' }};
+let selectedMethod = 'card';
+
+function selectMethod(btn) {
+  document.querySelectorAll('.payment-method-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedMethod = btn.dataset.method;
+}
+
+function validate() {
+  const name  = document.getElementById('payerName').value.trim();
+  const phone = document.getElementById('payerPhone').value.trim();
+  const email = document.getElementById('payerEmail').value.trim();
+  if (!name || !phone || !email) {
+    showToast('Please fill Name, Phone and Email first!', 'warning');
+    return false;
+  }
+  return true;
+}
+
+async function startPayment() {
+  if (!validate()) return;
+
+  const loader = document.getElementById('payLoader');
+  loader.classList.add('active');
+
+  try {
+    // 1️⃣ Create order on server
+    const orderRes = await fetch('/payment/create-order', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ bike_id: BIKE_ID, amount: DEPOSIT })
+    });
+    const order = await orderRes.json();
+    loader.classList.remove('active');
+
+    if (order.error) { showToast(order.error, 'danger'); return; }
+
+    // 2️⃣ Demo shortcut (no Razorpay popup needed)
+    if (DEMO_MODE || order.demo) {
+      await simulateDemoPayment(order);
+      return;
+    }
+
+    // 3️⃣ Real Razorpay popup
+    const options = {
+      key:         KEY_ID,
+      amount:      order.amount,
+      currency:    order.currency,
+      order_id:    order.order_id,
+      name:        'BikeBazaar',
+      description: '{{ bike.name }} – Booking Deposit',
+      image:       '{{ bike.image }}',
+      prefill: {
+        name:    document.getElementById('payerName').value,
+        email:   document.getElementById('payerEmail').value,
+        contact: document.getElementById('payerPhone').value
+      },
+      theme: { color: '#FF6B00' },
+      handler: async (response) => {
+        loader.classList.add('active');
+        await verifyPayment({
+          razorpay_order_id:   response.razorpay_order_id,
+          razorpay_payment_id: response.razorpay_payment_id,
+          razorpay_signature:  response.razorpay_signature,
+          bike_id:  BIKE_ID,
+          amount:   DEPOSIT,
+          method:   selectedMethod,
+          demo:     false
+        });
+      },
+      modal: {
+        ondismiss: () => { loader.classList.remove('active'); showToast('Payment cancelled', 'warning'); }
+      }
+    };
+    new Razorpay(options).open();
+
+  } catch (err) {
+    loader.classList.remove('active');
+    console.error(err);
+    showToast('Something went wrong. Please try again.', 'danger');
+  }
+}
+
+async function simulateDemoPayment(order) {
+  // Show a slick demo modal instead of real popup
+  const modal = document.createElement('div');
+  modal.innerHTML = `
+    <div style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;
+                display:flex;align-items:center;justify-content:center">
+      <div style="background:white;border-radius:16px;padding:2rem;width:360px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+        <div style="text-align:center;margin-bottom:1.5rem">
+          <div style="font-size:2.5rem">🧪</div>
+          <h5 style="font-weight:700;margin:.5rem 0 0">Demo Payment</h5>
+          <small style="color:#6c757d">No real money charged</small>
+        </div>
+        <div style="background:#f8f9fa;border-radius:8px;padding:1rem;margin-bottom:1rem">
+          <div style="display:flex;justify-content:space-between;margin-bottom:.4rem">
+            <span style="color:#6c757d">Bike</span><strong>{{ bike.name }}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between">
+            <span style="color:#6c757d">Token Amount</span>
+            <strong style="color:#FF6B00">₹{{ "{:,.0f}".format(deposit) }}</strong>
+          </div>
+        </div>
+        <p style="font-size:.8rem;color:#6c757d;text-align:center">
+          Click "Pay Now" to simulate a successful payment
+        </p>
+        <button id="demoPayBtn" style="width:100%;padding:.75rem;background:#FF6B00;color:white;
+               border:none;border-radius:8px;font-weight:700;font-size:1rem;cursor:pointer">
+          💳 Pay ₹{{ "{:,.0f}".format(deposit) }} (Demo)
+        </button>
+        <button id="demoCancelBtn" style="width:100%;padding:.5rem;background:transparent;
+               border:1px solid #dee2e6;border-radius:8px;margin-top:.5rem;cursor:pointer;color:#6c757d">
+          Cancel
+        </button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+
+  modal.querySelector('#demoCancelBtn').onclick = () => {
+    modal.remove();
+    showToast('Payment cancelled', 'warning');
+  };
+
+  modal.querySelector('#demoPayBtn').onclick = async () => {
+    modal.remove();
+    document.getElementById('payLoader').classList.add('active');
+    await verifyPayment({
+      razorpay_order_id:   order.order_id,
+      razorpay_payment_id: 'pay_DEMO_' + Math.random().toString(36).slice(2,16).toUpperCase(),
+      razorpay_signature:  'demo_sig',
+      bike_id:  BIKE_ID,
+      amount:   DEPOSIT,
+      method:   selectedMethod,
+      demo:     true
+    });
+  };
+}
+
+async function verifyPayment(payload) {
+  const res  = await fetch('/payment/verify', {
+    method:  'POST',
+    headers: {'Content-Type': 'application/json'},
+    body:    JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (data.status === 'success') {
+    window.location.href = data.redirect;
+  } else {
+    document.getElementById('payLoader').classList.remove('active');
+    window.location.href = '/payment/failed?reason=' + encodeURIComponent(data.message || 'Payment failed');
+  }
+}
+</script>
+{% endblock %}

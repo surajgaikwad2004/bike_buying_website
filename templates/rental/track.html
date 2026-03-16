@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}Track Bike – {{ rental.rental_id }} | BikeBazaar{% endblock %}
+
+{% block extra_css %}
+<style>
+#map { height: 480px; border-radius: 16px; }
+.telemetry-card { border-radius: 16px; background: #0f0c29; color: white; padding: 1.5rem; }
+.tele-item { background: rgba(255,255,255,.07); border-radius: 10px; padding: 1rem; text-align: center; }
+.tele-value { font-size: 1.8rem; font-weight: 800; }
+.tele-label { font-size: .72rem; opacity: .6; text-transform: uppercase; letter-spacing: 1px; margin-top: .2rem; }
+.tele-green  { color: #00e676; }
+.tele-yellow { color: #ffd740; }
+.tele-blue   { color: #40c4ff; }
+.tele-red    { color: #ff5252; }
+.status-badge { border-radius: 20px; padding: .4rem 1.1rem; font-weight: 700; font-size: .85rem; }
+.pulse-dot { width: 10px; height: 10px; background: #00e676; border-radius: 50%;
+             display: inline-block; animation: pulse 1.5s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.4)} }
+.trip-stat { display: flex; justify-content: space-between; padding: .5rem 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+.trip-stat:last-child { border-bottom: none; }
+.compass { width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,.1);
+           display: inline-flex; align-items: center; justify-content: center;
+           font-size: 1.8rem; border: 2px solid rgba(255,255,255,.2); }
+.info-panel { background: white; border-radius: 16px; padding: 1.25rem; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+#lastUpdate { font-size:.75rem; color:rgba(255,255,255,.5); }
+</style>
+<!-- Leaflet.js for free map tiles -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-4">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="pulse-dot"></span>
+        <span class="text-muted small">Live Tracking</span>
+        <span id="lastUpdate" class="ms-2"></span>
+      </div>
+      <h4 class="fw-bold mb-0">🛵 {{ rental.bike_name }}</h4>
+      <small class="text-muted">Rental ID: <strong>{{ rental.rental_id }}</strong></small>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <span class="status-badge badge bg-{% if rental.status=='active' %}success{% elif rental.status=='confirmed' %}primary{% else %}secondary{% endif %}">
+        {{ rental.status | title }}
+      </span>
+      <a href="{{ url_for('rental.my_rentals') }}" class="btn btn-outline-secondary btn-sm">
+        ← My Rentals
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- Map -->
+    <div class="col-lg-8">
+      <div id="map"></div>
+
+      <!-- Trip info strip -->
+      <div class="row g-3 mt-1">
+        <div class="col-md-4">
+          <div class="info-panel">
+            <div class="text-muted small mb-1"><i class="fas fa-map-marker-alt text-danger me-1"></i>Pickup</div>
+            <div class="fw-semibold">{{ rental.pickup_location }}</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="info-panel">
+            <div class="text-muted small mb-1"><i class="fas fa-flag-checkered text-success me-1"></i>Drop-off</div>
+            <div class="fw-semibold">{{ rental.drop_location }}</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="info-panel">
+            <div class="text-muted small mb-1"><i class="fas fa-calendar me-1 text-primary"></i>Return Date</div>
+            <div class="fw-semibold">{{ rental.return_date }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Telemetry panel -->
+    <div class="col-lg-4">
+      <div class="telemetry-card mb-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h6 class="fw-bold mb-0 text-white">📡 Telemetry</h6>
+          <div class="compass" id="compass" title="Heading">⬆</div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <div class="tele-item">
+              <div class="tele-value tele-yellow" id="tSpeed">{{ gps.speed }}</div>
+              <div class="tele-label">km/h</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="tele-item">
+              <div class="tele-value tele-green" id="tBattery">{{ gps.battery }}</div>
+              <div class="tele-label">% Battery</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="tele-item">
+              <div class="tele-value tele-blue" id="tLat">{{ gps.lat }}</div>
+              <div class="tele-label">Latitude</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="tele-item">
+              <div class="tele-value tele-blue" id="tLng">{{ gps.lng }}</div>
+              <div class="tele-label">Longitude</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="trip-stat">
+          <span class="opacity-60 small">Rental Mode</span>
+          <span class="fw-bold">{{ '⏰ Hourly' if rental.rental_mode=='hourly' else '📅 Daily' }}</span>
+        </div>
+        <div class="trip-stat">
+          <span class="opacity-60 small">Duration</span>
+          <span class="fw-bold">
+            {{ rental.hours ~ ' hour(s)' if rental.rental_mode=='hourly' else rental.days ~ ' day(s)' }}
+          </span>
+        </div>
+        <div class="trip-stat">
+          <span class="opacity-60 small">Total Cost</span>
+          <span class="fw-bold tele-yellow">₹{{ "{:,.0f}".format(rental.total_amount) }}</span>
+        </div>
+        <div class="trip-stat">
+          <span class="opacity-60 small">Payment</span>
+          <span class="fw-bold {% if rental.payment_status=='paid' %}tele-green{% else %}tele-red{% endif %}">
+            {{ rental.payment_status | title }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Battery gauge -->
+      <div class="card border-0 shadow-sm rounded-3 p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="small fw-semibold">🔋 GPS Device Battery</span>
+          <span class="small fw-bold" id="batPct">{{ gps.battery }}%</span>
+        </div>
+        <div class="progress" style="height:8px;border-radius:4px">
+          <div class="progress-bar {% if gps.battery > 50 %}bg-success{% elif gps.battery > 20 %}bg-warning{% else %}bg-danger{% endif %}"
+               id="batBar" style="width:{{ gps.battery }}%"></div>
+        </div>
+      </div>
+
+      <!-- Emergency button -->
+      <div class="card border-0 border-danger bg-danger bg-opacity-10 rounded-3 p-3">
+        <h6 class="fw-bold text-danger mb-2">🆘 Emergency Assist</h6>
+        <p class="text-muted small mb-2">Need roadside help? Call us immediately.</p>
+        <a href="tel:+911800-BIKE-HELP" class="btn btn-danger w-100 fw-bold">
+          <i class="fas fa-phone me-2"></i>Call Roadside Assist
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// Init map
+const initLat = {{ gps.lat }};
+const initLng = {{ gps.lng }};
+const RENTAL_ID = "{{ rental.rental_id }}";
+
+const map = L.map('map').setView([initLat, initLng], 14);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+// Custom bike marker
+const bikeIcon = L.divIcon({
+  html: `<div style="background:#FF6B00;width:36px;height:36px;border-radius:50%;
+                display:flex;align-items:center;justify-content:center;font-size:18px;
+                border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,.4)">🛵</div>`,
+  iconSize: [36, 36], iconAnchor: [18, 18], className: ''
+});
+
+// Pickup marker
+L.marker([initLat + 0.01, initLng - 0.01], {
+  icon: L.divIcon({
+    html: `<div style="background:#0f9b58;width:28px;height:28px;border-radius:50%;
+                  display:flex;align-items:center;justify-content:center;font-size:14px;
+                  border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,.3)">🏁</div>`,
+    iconSize: [28,28], iconAnchor: [14,14], className: ''
+  })
+}).addTo(map).bindPopup('<b>Pickup: {{ rental.pickup_location }}</b>');
+
+let bikeMarker = L.marker([initLat, initLng], {icon: bikeIcon})
+  .addTo(map)
+  .bindPopup('<b>{{ rental.bike_name }}</b><br>Speed: <span id="popSpeed">{{ gps.speed }}</span> km/h')
+  .openPopup();
+
+// Trail polyline
+let trail = [[initLat, initLng]];
+let trailLine = L.polyline(trail, {color: '#FF6B00', weight: 3, opacity: .7}).addTo(map);
+
+// Heading arrows
+const HEADINGS = ['⬆','↗','→','↘','⬇','↙','←','↖'];
+
+// Live polling every 3s
+let heading = {{ gps.heading }};
+setInterval(async () => {
+  try {
+    const r   = await fetch(`/rental/track/live/${RENTAL_ID}`);
+    const gps = await r.json();
+
+    // Update marker
+    const newLL = [parseFloat(gps.lat), parseFloat(gps.lng)];
+    bikeMarker.setLatLng(newLL);
+    bikeMarker.getPopup().setContent(`<b>{{ rental.bike_name }}</b><br>Speed: ${gps.speed} km/h`);
+
+    // Update trail (keep last 30 pts)
+    trail.push(newLL);
+    if (trail.length > 30) trail.shift();
+    trailLine.setLatLngs(trail);
+
+    // Update telemetry
+    document.getElementById('tSpeed').textContent   = gps.speed;
+    document.getElementById('tBattery').textContent = gps.battery;
+    document.getElementById('tLat').textContent     = parseFloat(gps.lat).toFixed(5);
+    document.getElementById('tLng').textContent     = parseFloat(gps.lng).toFixed(5);
+    document.getElementById('batPct').textContent   = gps.battery + '%';
+    document.getElementById('batBar').style.width   = gps.battery + '%';
+    document.getElementById('lastUpdate').textContent = 'Updated ' + gps.last_updated;
+
+    // Compass
+    const idx = Math.round(gps.heading / 45) % 8;
+    document.getElementById('compass').textContent  = HEADINGS[idx];
+    document.getElementById('compass').title        = gps.heading + '°';
+  } catch(e) { console.log('GPS poll error', e); }
+}, 3000);
+</script>
+{% endblock %}

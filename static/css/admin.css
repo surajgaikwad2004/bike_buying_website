@@ -1,0 +1,85 @@
+/* Admin Panel Styles */
+:root { --accent: #FF6B00; }
+
+body.admin-body { background: #f0f2f5; font-family: 'Inter', sans-serif; }
+
+.admin-sidebar {
+  width: 260px;
+  min-height: 100vh;
+  background: linear-gradient(180deg, #1a1a2e, #16213e);
+  position: fixed;
+  top: 0; left: 0;
+  z-index: 1000;
+  overflow-y: auto;
+}
+
+.admin-content {
+  margin-left: 260px;
+  min-height: 100vh;
+}
+
+.admin-header {
+  background: white;
+  border-bottom: 1px solid #e9ecef;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.sidebar-brand { border-bottom: 1px solid rgba(255,255,255,0.1); }
+
+.admin-sidebar .nav-link {
+  color: rgba(255,255,255,0.7) !important;
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.admin-sidebar .nav-link:hover,
+.admin-sidebar .nav-link.active {
+  color: white !important;
+  background: rgba(255,107,0,0.3);
+}
+.admin-sidebar .nav-link.active { border-left: 3px solid var(--accent); }
+
+/* Stats Cards */
+.stat-card-admin {
+  background: white;
+  border-radius: 12px;
+  padding: 1.25rem;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  text-align: center;
+  transition: all 0.2s;
+}
+.stat-card-admin:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+.stat-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 0.75rem;
+}
+.stat-value { font-size: 1.75rem; font-weight: 800; color: #1a1a2e; }
+.stat-label { color: #6c757d; font-size: 0.8rem; font-weight: 500; }
+
+.bg-purple { background: #7c3aed !important; }
+
+.avatar-sm {
+  width: 36px; height: 36px;
+  background: var(--accent);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-weight: bold;
+}
+
+/* Cards */
+.card { border-radius: 12px; }
+.card-header { background: white; border-bottom: 1px solid #f0f0f0; padding: 1rem 1.25rem; }
+
+/* Tables */
+.table th { font-weight: 600; font-size: 0.85rem; letter-spacing: 0.3px; }
+
+@media (max-width: 768px) {
+  .admin-sidebar { display: none; }
+  .admin-content { margin-left: 0; }
+}

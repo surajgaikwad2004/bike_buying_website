@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Login - BikeBazaar{% endblock %}
+
+{% block content %}
+<div class="min-vh-100 d-flex align-items-center bg-light py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-5">
+                <div class="text-center mb-4">
+                    <a href="{{ url_for('main.index') }}" class="text-decoration-none">
+                        <h2 class="fw-bold"><i class="fas fa-motorcycle text-accent me-2"></i>BikeBazaar</h2>
+                    </a>
+                    <p class="text-muted">Welcome back! Sign in to continue</p>
+                </div>
+                <div class="card border-0 shadow-lg rounded-4">
+                    <div class="card-body p-5">
+                        <h4 class="fw-bold mb-4">Sign In</h4>
+                        <form method="post">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Username or Email</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                    <input type="text" class="form-control" name="username" required 
+                                           placeholder="Enter username or email">
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Password</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                    <input type="password" class="form-control" name="password" required 
+                                           id="passwordInput" placeholder="Enter password">
+                                    <button class="btn btn-outline-secondary" type="button" 
+                                            onclick="togglePassword('passwordInput', this)">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-lg w-100 mb-3">
+                                <i class="fas fa-sign-in-alt me-2"></i>Sign In
+                            </button>
+                        </form>
+                        
+                        <div class="text-center">
+                            <p class="text-muted mb-0">Don't have an account? 
+                                <a href="{{ url_for('auth.register') }}" class="fw-semibold text-primary">Register here</a>
+                            </p>
+                        </div>
+                        
+                        <hr class="my-3">
+                        <div class="bg-light rounded p-3 text-center">
+                            <small class="text-muted">
+                                <strong>Demo Admin:</strong> admin / admin123
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePassword(id, btn) {
+    const input = document.getElementById(id);
+    const icon = btn.querySelector('i');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+    }
+}
+</script>
+{% endblock %}

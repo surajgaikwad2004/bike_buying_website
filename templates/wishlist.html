@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}My Wishlist - BikeBazaar{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="fw-bold mb-4"><i class="fas fa-heart text-danger me-2"></i>My Wishlist</h2>
+    
+    {% if bikes %}
+    <div class="row g-4">
+        {% for bike in bikes %}
+        <div class="col-lg-4 col-md-6">
+            <div class="bike-card card border-0 shadow-sm h-100">
+                <div class="bike-image-wrapper">
+                    <img src="{{ bike.image }}" alt="{{ bike.name }}" class="card-img-top bike-img">
+                    <div class="bike-type-badge">{{ bike.type|title }}</div>
+                    <button class="wishlist-btn active" data-bike-id="{{ bike._id }}">
+                        <i class="fas fa-heart"></i>
+                    </button>
+                </div>
+                <div class="card-body">
+                    <span class="text-muted small">{{ bike.brand }}</span>
+                    <h5 class="card-title fw-bold">{{ bike.name }}</h5>
+                    <div class="bike-price fw-bold text-accent mb-3">₹{{ "{:,.0f}".format(bike.price) }}</div>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('bikes.detail', bike_id=bike._id) }}" class="btn btn-primary flex-grow-1">View Details</a>
+                        <a href="{{ url_for('bookings.book', bike_id=bike._id) }}" class="btn btn-accent">Book</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <div class="display-1 mb-3">❤️</div>
+        <h4>Your wishlist is empty</h4>
+        <p class="text-muted">Save bikes you love to your wishlist for easy access later</p>
+        <a href="{{ url_for('bikes.listing') }}" class="btn btn-primary mt-2">Browse Bikes</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.wishlist-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const bikeId = this.dataset.bikeId;
+        fetch(`/wishlist/toggle/${bikeId}`, {method: 'POST'})
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'removed') {
+                    this.closest('.col-lg-4').remove();
+                    showToast('Removed from wishlist', 'info');
+                }
+            });
+    });
+});
+</script>
+{% endblock %}

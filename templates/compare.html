@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Compare Bikes - BikeBazaar{% endblock %}
+
+{% block content %}
+<div class="py-3 bg-light border-bottom">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
+                <li class="breadcrumb-item active">Compare Bikes</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold"><i class="fas fa-balance-scale me-2 text-primary"></i>Compare Bikes</h2>
+        <p class="text-muted">Select up to 3 bikes to compare side-by-side</p>
+    </div>
+    
+    <!-- Bike Selector -->
+    <div class="card border-0 shadow-sm mb-5">
+        <div class="card-body p-4">
+            <h6 class="fw-semibold mb-3">Select Bikes to Compare</h6>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <select class="form-select bike-selector" id="bike1" onchange="updateCompareUrl()">
+                        <option value="">-- Select Bike 1 --</option>
+                        {% for bike in all_bikes %}
+                        <option value="{{ bike._id }}" 
+                                {% if bikes|length > 0 and bike._id == bikes[0]._id %}selected{% endif %}>
+                            {{ bike.brand }} {{ bike.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select bike-selector" id="bike2" onchange="updateCompareUrl()">
+                        <option value="">-- Select Bike 2 --</option>
+                        {% for bike in all_bikes %}
+                        <option value="{{ bike._id }}"
+                                {% if bikes|length > 1 and bike._id == bikes[1]._id %}selected{% endif %}>
+                            {{ bike.brand }} {{ bike.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select bike-selector" id="bike3" onchange="updateCompareUrl()">
+                        <option value="">-- Select Bike 3 (Optional) --</option>
+                        {% for bike in all_bikes %}
+                        <option value="{{ bike._id }}"
+                                {% if bikes|length > 2 and bike._id == bikes[2]._id %}selected{% endif %}>
+                            {{ bike.brand }} {{ bike.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% if bikes|length >= 2 %}
+    <!-- Comparison Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered mb-0 compare-table">
+                    <!-- Header with bike images/names -->
+                    <thead>
+                        <tr class="table-dark">
+                            <th class="py-3" style="width: 25%">Specification</th>
+                            {% for bike in bikes %}
+                            <th class="text-center py-3" style="width: {{ 75 // bikes|length }}%">
+                                <img src="{{ bike.image }}" alt="{{ bike.name }}" 
+                                     class="img-fluid rounded mb-2" style="max-height: 100px; object-fit: cover;">
+                                <div class="fw-bold">{{ bike.name }}</div>
+                                <div class="text-accent fs-5 fw-bold">₹{{ "{:,.0f}".format(bike.price) }}</div>
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set specs = [
+                            ('Brand', 'brand'),
+                            ('Type', 'type'),
+                            ('Engine (CC)', 'engine_cc'),
+                            ('Mileage (kmpl)', 'mileage'),
+                            ('Fuel Type', 'fuel_type'),
+                            ('Top Speed (km/h)', 'top_speed'),
+                            ('Weight (kg)', 'weight'),
+                        ] %}
+                        
+                        {% for label, key in specs %}
+                        <tr>
+                            <td class="fw-semibold bg-light">{{ label }}</td>
+                            {% for bike in bikes %}
+                            <td class="text-center">
+                                {% set val = bike.get(key, 'N/A') %}
+                                {% if key == 'type' %}
+                                    <span class="badge bg-secondary">{{ val|title }}</span>
+                                {% elif key == 'engine_cc' %}
+                                    {% if bikes|length > 1 %}
+                                        {% set max_cc = bikes|map(attribute='engine_cc')|max %}
+                                        <span class="{% if val == max_cc %}fw-bold text-success{% endif %}">{{ val }} cc</span>
+                                    {% else %}
+                                        {{ val }} cc
+                                    {% endif %}
+                                {% elif key == 'mileage' %}
+                                    {% if bikes|length > 1 %}
+                                        {% set max_mileage = bikes|map(attribute='mileage')|max %}
+                                        <span class="{% if val == max_mileage %}fw-bold text-success{% endif %}">{{ val }}</span>
+                                    {% else %}
+                                        {{ val }}
+                                    {% endif %}
+                                {% elif key == 'top_speed' %}
+                                    {% if bikes|length > 1 %}
+                                        {% set max_speed = bikes|map(attribute='top_speed')|max %}
+                                        <span class="{% if val == max_speed %}fw-bold text-success{% endif %}">{{ val }}</span>
+                                    {% else %}
+                                        {{ val }}
+                                    {% endif %}
+                                {% else %}
+                                    {{ val }}
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                        
+                        <!-- Specs sub-table -->
+                        {% for label, key in [('Transmission', 'transmission'), ('Brakes', 'brakes'), ('Seat Height (mm)', 'seat_height')] %}
+                        <tr>
+                            <td class="fw-semibold bg-light">{{ label }}</td>
+                            {% for bike in bikes %}
+                            <td class="text-center">{{ bike.specs.get(key, 'N/A') if bike.specs else 'N/A' }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                        
+                        <!-- Colors -->
+                        <tr>
+                            <td class="fw-semibold bg-light">Colors Available</td>
+                            {% for bike in bikes %}
+                            <td class="text-center">
+                                {% for c in (bike.color or []) %}
+                                    <span class="badge bg-light text-dark border me-1">{{ c }}</span>
+                                {% endfor %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        
+                        <!-- Action Row -->
+                        <tr>
+                            <td class="bg-light fw-semibold">Actions</td>
+                            {% for bike in bikes %}
+                            <td class="text-center py-3">
+                                <div class="d-flex flex-column gap-2">
+                                    <a href="{{ url_for('bikes.detail', bike_id=bike._id) }}" 
+                                       class="btn btn-outline-primary btn-sm">View Details</a>
+                                    <a href="{{ url_for('bookings.book', bike_id=bike._id) }}" 
+                                       class="btn btn-accent btn-sm">Book Now</a>
+                                </div>
+                            </td>
+                            {% endfor %}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Legend -->
+    <div class="mt-3 text-muted small">
+        <span class="fw-bold text-success">Green values</span> indicate the best value among compared bikes.
+    </div>
+    
+    {% else %}
+    <div class="text-center py-5">
+        <div class="display-1 mb-3">⚖️</div>
+        <h4>Select at least 2 bikes to compare</h4>
+        <p class="text-muted">Use the dropdowns above to select bikes for comparison</p>
+        <a href="{{ url_for('bikes.listing') }}" class="btn btn-primary mt-2">Browse Bikes</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateCompareUrl() {
+    const selectors = ['bike1', 'bike2', 'bike3'];
+    const params = selectors
+        .map(id => document.getElementById(id).value)
+        .filter(v => v)
+        .map(v => `bikes=${v}`)
+        .join('&');
+    
+    if (params) {
+        window.location.href = `/compare?${params}`;
+    }
+}
+</script>
+{% endblock %}

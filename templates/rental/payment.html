@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Pay for Rental – {{ rental.bike_name }} | BikeBazaar{% endblock %}
+
+{% block extra_css %}
+<style>
+.pay-hero { background: linear-gradient(135deg,#0f3460,#533483); padding:2.5rem 0 1rem; color:white; }
+.method-btn { border:2px solid #dee2e6; border-radius:12px; padding:1rem; cursor:pointer; transition:.2s; background:white; text-align:center; width:100%; }
+.method-btn:hover,.method-btn.selected { border-color:#FF6B00; background:#fff8f4; }
+.summary-row { display:flex; justify-content:space-between; padding:.4rem 0; }
+.summary-row.total { font-size:1.1rem; font-weight:700; border-top:2px solid #dee2e6; padding-top:.8rem; margin-top:.4rem; }
+.demo-bar { background:linear-gradient(90deg,#ffecd2,#fcb69f); border-radius:8px; padding:.6rem 1rem; font-size:.85rem; font-weight:600; }
+#payLoader { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:9999; flex-direction:column; align-items:center; justify-content:center; color:white; }
+#payLoader.active { display:flex; }
+.spin { width:56px; height:56px; border:5px solid rgba(255,255,255,.3); border-top-color:#FF6B00; border-radius:50%; animation:spin 1s linear infinite; margin-bottom:1rem; }
+@keyframes spin { to { transform:rotate(360deg) } }
+.mode-badge { font-size:.7rem; border-radius:10px; padding:2px 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="payLoader"><div class="spin"></div><div>Processing payment…</div></div>
+
+<div class="pay-hero">
+  <div class="container">
+    <h3 class="fw-bold mb-0">🛵 Rental Payment</h3>
+    <p class="text-white-50 mb-0">Secure Razorpay checkout — {{ rental.bike_name }}</p>
+  </div>
+</div>
+
+{% if not payment_live %}
+<div class="container mt-3">
+  <div class="demo-bar">🧪 Demo Mode – no real charge. Click Pay to simulate.</div>
+</div>
+{% endif %}
+
+<div class="container py-4">
+  <div class="row g-4">
+
+    <!-- Payment methods -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-4">Choose Payment Method</h5>
+          <div class="row g-3 mb-4">
+            {% for icon, label, method in [('💳','Card','card'),('📱','UPI','upi'),('🏦','Net Banking','netbanking'),('👛','Wallet','wallet')] %}
+            <div class="col-3">
+              <button class="method-btn {% if loop.first %}selected{% endif %}"
+                      data-method="{{ method }}" onclick="selectMethod(this)">
+                <div style="font-size:1.8rem">{{ icon }}</div>
+                <div class="fw-semibold small mt-1">{{ label }}</div>
+              </button>
+            </div>
+            {% endfor %}
+          </div>
+          <p class="text-muted small mb-0">
+            <i class="fas fa-lock text-success me-1"></i>
+            Razorpay 256-bit SSL encrypted. BikeBazaar never stores card details.
+          </p>
+        </div>
+      </div>
+
+      <div class="d-flex gap-3 text-muted small px-1 flex-wrap">
+        <span><i class="fas fa-shield-alt text-success me-1"></i>Secure</span>
+        <span><i class="fas fa-undo text-warning me-1"></i>Deposit refundable</span>
+        <span><i class="fas fa-headset text-info me-1"></i>24/7 Support</span>
+        <span><i class="fas fa-map-marker-alt text-danger me-1"></i>GPS Tracking included</span>
+      </div>
+    </div>
+
+    <!-- Order summary -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top:80px">
+        <div style="height:160px;overflow:hidden;border-radius:16px 16px 0 0;position:relative">
+          <img src="{{ rental.bike_image }}" alt="{{ rental.bike_name }}"
+               style="width:100%;height:100%;object-fit:cover">
+          <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.6),transparent)"></div>
+          <div style="position:absolute;bottom:10px;left:14px;color:white">
+            <span class="badge bg-primary me-1">{{ rental.bike_brand }}</span>
+            <span class="badge mode-badge {% if rental.rental_mode=='hourly' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+              {{ '⏰ Hourly' if rental.rental_mode=='hourly' else '📅 Daily' }}
+            </span>
+          </div>
+        </div>
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-1">{{ rental.bike_name }}</h5>
+          <p class="text-muted small mb-3">Rental ID: <strong>{{ rental.rental_id }}</strong></p>
+
+          {% if rental.rental_mode == 'hourly' %}
+          <div class="summary-row"><span class="text-muted">Duration</span><span class="fw-semibold">{{ rental.hours }} hour(s)</span></div>
+          <div class="summary-row"><span class="text-muted">Rate</span><span>₹{{ rental.rate_per_hour }}/hr</span></div>
+          {% else %}
+          <div class="summary-row"><span class="text-muted">Duration</span><span class="fw-semibold">{{ rental.days }} day(s)</span></div>
+          <div class="summary-row"><span class="text-muted">Rate</span><span>₹{{ rental.rate_per_day }}/day</span></div>
+          {% endif %}
+          <div class="summary-row"><span class="text-muted">Pickup</span><span>{{ rental.pickup_location }}</span></div>
+          <div class="summary-row"><span class="text-muted">Rental cost</span><span class="fw-semibold">₹{{ "{:,.0f}".format(rental.total_amount) }}</span></div>
+          <div class="summary-row"><span class="text-muted">Security deposit</span><span class="text-warning fw-semibold">₹{{ "{:,.0f}".format(rental.deposit) }}</span></div>
+          <div class="summary-row total">
+            <span>Total Payable</span>
+            <span class="text-accent">₹{{ "{:,.0f}".format(rental.total_amount + rental.deposit) }}</span>
+          </div>
+          <p class="text-muted small mt-2 mb-0">Deposit of ₹{{ "{:,.0f}".format(rental.deposit) }} will be refunded after bike return.</p>
+
+          <button class="btn btn-accent btn-lg w-100 mt-3 fw-bold" onclick="startPayment()">
+            <i class="fas fa-lock me-2"></i>Pay ₹{{ "{:,.0f}".format(rental.total_amount + rental.deposit) }}
+          </button>
+          {% if not payment_live %}
+          <p class="text-center text-muted mt-1" style="font-size:.75rem">🧪 Demo – no real charge</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+const RENTAL_ID  = "{{ rental.rental_id }}";
+const AMOUNT     = {{ rental.total_amount + rental.deposit }};
+const KEY_ID     = "{{ key_id }}";
+const DEMO_MODE  = {{ 'true' if not payment_live else 'false' }};
+let selectedMethod = 'card';
+
+function selectMethod(btn) {
+  document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedMethod = btn.dataset.method;
+}
+
+async function startPayment() {
+  document.getElementById('payLoader').classList.add('active');
+  try {
+    const orderRes = await fetch('/rental/payment/create-order', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({rental_id: RENTAL_ID, amount: AMOUNT})
+    });
+    const order = await orderRes.json();
+    document.getElementById('payLoader').classList.remove('active');
+
+    if (DEMO_MODE || order.demo) { await demoPayment(order); return; }
+
+    new Razorpay({
+      key: KEY_ID, amount: order.amount, currency: order.currency,
+      order_id: order.order_id, name: 'BikeBazaar Rentals',
+      description: '{{ rental.bike_name }} – Rental',
+      image: '{{ rental.bike_image }}',
+      prefill: { name: '{{ session.get("name","") }}' },
+      theme: { color: '#FF6B00' },
+      handler: async (resp) => {
+        document.getElementById('payLoader').classList.add('active');
+        await verifyPayment({ ...resp, rental_id: RENTAL_ID, demo: false });
+      },
+      modal: { ondismiss: () => { document.getElementById('payLoader').classList.remove('active'); showToast('Payment cancelled','warning'); } }
+    }).open();
+  } catch(e) {
+    document.getElementById('payLoader').classList.remove('active');
+    showToast('Something went wrong. Please retry.', 'danger');
+  }
+}
+
+async function demoPayment(order) {
+  const modal = document.createElement('div');
+  modal.innerHTML = `
+    <div style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;display:flex;align-items:center;justify-content:center">
+      <div style="background:white;border-radius:16px;padding:2rem;width:340px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+        <div style="text-align:center;margin-bottom:1.5rem">
+          <div style="font-size:2.5rem">🧪</div>
+          <h5 style="font-weight:700">Demo Rental Payment</h5>
+          <small style="color:#6c757d">No real money charged</small>
+        </div>
+        <div style="background:#f8f9fa;border-radius:8px;padding:1rem;margin-bottom:1rem">
+          <div style="display:flex;justify-content:space-between;margin-bottom:.3rem">
+            <span style="color:#6c757d">Bike</span><strong>{{ rental.bike_name }}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:.3rem">
+            <span style="color:#6c757d">Duration</span>
+            <strong>{{ rental.hours ~ ' hr(s)' if rental.rental_mode=='hourly' else rental.days ~ ' day(s)' }}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between">
+            <span style="color:#6c757d">Total</span>
+            <strong style="color:#FF6B00">₹{{ "{:,.0f}".format(rental.total_amount + rental.deposit) }}</strong>
+          </div>
+        </div>
+        <button id="demoOk" style="width:100%;padding:.75rem;background:#FF6B00;color:white;border:none;border-radius:8px;font-weight:700;cursor:pointer">
+          🛵 Confirm Rental Payment
+        </button>
+        <button id="demoCancel" style="width:100%;padding:.5rem;background:transparent;border:1px solid #dee2e6;border-radius:8px;margin-top:.5rem;cursor:pointer;color:#6c757d">
+          Cancel
+        </button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+
+  modal.querySelector('#demoCancel').onclick = () => { modal.remove(); showToast('Cancelled','warning'); };
+  modal.querySelector('#demoOk').onclick = async () => {
+    modal.remove();
+    document.getElementById('payLoader').classList.add('active');
+    await verifyPayment({
+      razorpay_order_id:   order.order_id,
+      razorpay_payment_id: 'pay_RNLDEMO_' + Math.random().toString(36).slice(2,14).toUpperCase(),
+      razorpay_signature:  'demo_sig',
+      rental_id: RENTAL_ID, demo: true
+    });
+  };
+}
+
+async function verifyPayment(payload) {
+  const res  = await fetch('/rental/payment/verify', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (data.status === 'success') {
+    window.location.href = data.redirect;
+  } else {
+    document.getElementById('payLoader').classList.remove('active');
+    showToast('Payment failed: ' + (data.message || 'Unknown error'), 'danger');
+  }
+}
+</script>
+{% endblock %}

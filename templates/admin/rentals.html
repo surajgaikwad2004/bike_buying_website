@@ -1,0 +1,99 @@
+{% extends "admin/base.html" %}
+{% block title %}Rentals - Admin{% endblock %}
+{% block page_title %}<h5 class="mb-0 fw-bold">🛵 Manage Rentals</h5>{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card-admin">
+      <div class="stat-icon bg-primary"><i class="fas fa-key text-white"></i></div>
+      <div class="stat-value">{{ rentals|length }}</div>
+      <div class="stat-label">Total Rentals</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card-admin">
+      <div class="stat-icon bg-warning"><i class="fas fa-clock text-white"></i></div>
+      <div class="stat-value">{{ rentals|selectattr('status','equalto','pending')|list|length }}</div>
+      <div class="stat-label">Pending</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card-admin">
+      <div class="stat-icon bg-success"><i class="fas fa-check text-white"></i></div>
+      <div class="stat-value">{{ rentals|selectattr('status','equalto','confirmed')|list|length }}</div>
+      <div class="stat-label">Confirmed</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card-admin">
+      <div class="stat-icon bg-info"><i class="fas fa-rupee-sign text-white"></i></div>
+      <div class="stat-value" style="font-size:1.1rem">₹{{ "{:,.0f}".format(total_revenue) }}</div>
+      <div class="stat-label">Revenue</div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h6 class="fw-bold mb-0">All Rentals</h6>
+  <a href="{{ url_for('admin.rental_bikes') }}" class="btn btn-sm btn-outline-primary">
+    <i class="fas fa-motorcycle me-1"></i>Manage Rental Fleet
+  </a>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th>Rental ID</th><th>Customer</th><th>Bike</th><th>Dates</th>
+            <th>Days</th><th>Amount</th><th>Location</th><th>Status</th><th>Update</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rentals %}
+          <tr>
+            <td><span class="badge bg-primary">{{ r.rental_id }}</span></td>
+            <td>
+              <div class="fw-semibold small">{{ r.name }}</div>
+              <div class="text-muted" style="font-size:.7rem">{{ r.phone }}</div>
+            </td>
+            <td class="fw-semibold small">{{ r.bike_name }}</td>
+            <td class="small">
+              <div>{{ r.pickup_date }}</div>
+              <div class="text-muted">→ {{ r.return_date }}</div>
+            </td>
+            <td><span class="badge bg-secondary">{{ r.days }}d</span></td>
+            <td>
+              <div class="fw-bold text-success small">₹{{ "{:,.0f}".format(r.total_amount) }}</div>
+              <div class="text-muted" style="font-size:.7rem">+₹{{ "{:,.0f}".format(r.deposit) }} dep</div>
+            </td>
+            <td class="small">{{ r.pickup_location }}</td>
+            <td>
+              <span class="badge bg-{% if r.status=='confirmed' %}success{% elif r.status=='active' %}primary{% elif r.status=='cancelled' %}danger{% elif r.status=='completed' %}secondary{% else %}warning text-dark{% endif %}">
+                {{ r.status|title }}
+              </span>
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('admin.update_rental', rental_id=r.rental_id) }}">
+                <div class="input-group input-group-sm" style="min-width:160px">
+                  <select class="form-select form-select-sm" name="status">
+                    {% for s in ['pending','confirmed','active','completed','cancelled'] %}
+                    <option value="{{ s }}" {% if r.status==s %}selected{% endif %}>{{ s|title }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-sm btn-primary" type="submit">✓</button>
+                </div>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="9" class="text-center text-muted py-4">No rentals yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

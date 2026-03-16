@@ -1,0 +1,65 @@
+{% extends "admin/base.html" %}
+{% block title %}Inquiries - Admin{% endblock %}
+{% block page_title %}<h5 class="mb-0 fw-bold">📩 Manage Inquiries</h5>{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm">
+    <div class="card-header">
+        <h6 class="mb-0 fw-bold">All Inquiries ({{ inquiries|length }})</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Name</th>
+                        <th>Email/Phone</th>
+                        <th>Type</th>
+                        <th>Bike</th>
+                        <th>Message</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inq in inquiries %}
+                    <tr class="{% if inq.status == 'new' %}table-warning{% endif %}">
+                        <td class="fw-semibold">{{ inq.name }}</td>
+                        <td>
+                            <div class="small">{{ inq.email }}</div>
+                            {% if inq.phone %}<div class="small text-muted">{{ inq.phone }}</div>{% endif %}
+                        </td>
+                        <td><span class="badge bg-secondary">{{ inq.inquiry_type|replace('_',' ')|title }}</span></td>
+                        <td>{{ inq.bike_name or '-' }}</td>
+                        <td>
+                            <span class="d-inline-block text-truncate" style="max-width: 200px;" 
+                                  title="{{ inq.message }}">{{ inq.message }}</span>
+                        </td>
+                        <td class="small">{{ inq.created_at.strftime('%b %d, %Y') if inq.created_at else 'N/A' }}</td>
+                        <td>
+                            <span class="badge bg-{% if inq.status == 'new' %}danger{% else %}success{% endif %}">
+                                {{ inq.status|title }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if inq.status == 'new' %}
+                            <form method="post" action="{{ url_for('admin.mark_inquiry_read', inquiry_id=inq._id) }}">
+                                <button type="submit" class="btn btn-sm btn-success">
+                                    <i class="fas fa-check"></i> Read
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="text-muted small">Done</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="text-center text-muted py-4">No inquiries yet</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

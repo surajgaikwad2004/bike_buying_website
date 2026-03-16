@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block title %}Book Rental – {{ bike.name }} | BikeBazaar{% endblock %}
+
+{% block extra_css %}
+<style>
+.book-hero { background:linear-gradient(135deg,#0f3460,#533483); padding:2.5rem 0 1rem; color:white; }
+.step-circle { width:36px; height:36px; border-radius:50%; background:#FF6B00; color:white; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+.mode-toggle { display:flex; border:2px solid #FF6B00; border-radius:10px; overflow:hidden; margin-bottom:1.25rem; }
+.mode-btn-form { flex:1; padding:.6rem; border:none; background:white; color:#FF6B00; font-weight:700; cursor:pointer; transition:.2s; text-align:center; }
+.mode-btn-form.active { background:#FF6B00; color:white; }
+.price-live { background:#f8fff8; border:1px solid #c3e6cb; border-radius:10px; padding:1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="book-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-2" style="--bs-breadcrumb-divider-color:rgba(255,255,255,.4)">
+        <li class="breadcrumb-item"><a href="{{ url_for('rental.listing') }}" class="text-white-50">Rent a Bike</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('rental.detail', bike_id=bike._id) }}" class="text-white-50">{{ bike.name }}</a></li>
+        <li class="breadcrumb-item active text-white">Book</li>
+      </ol>
+    </nav>
+    <h2 class="fw-bold mb-0">Book Your Rental</h2>
+    <p class="text-white-50 mb-0">Fill in details · pay securely · track live</p>
+  </div>
+</div>
+
+<div class="container py-5">
+  <div class="row g-4">
+
+    <div class="col-lg-7">
+      <form method="post" id="rentalForm">
+        <input type="hidden" name="rental_mode" id="rentalModeInput" value="daily">
+
+        <!-- Step 1: Mode + Dates -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-4 d-flex align-items-center gap-2">
+              <span class="step-circle">1</span> Rental Type & Dates
+            </h5>
+
+            <!-- Daily / Hourly toggle -->
+            <div class="mode-toggle">
+              <button type="button" class="mode-btn-form active" id="btnDaily" onclick="setMode('daily')">
+                📅 Daily Rental
+              </button>
+              <button type="button" class="mode-btn-form" id="btnHourly" onclick="setMode('hourly')">
+                ⏰ Hourly Rental
+              </button>
+            </div>
+
+            <!-- Daily date inputs -->
+            <div id="dailyInputs">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">Pickup Date *</label>
+                  <input type="date" class="form-control" name="pickup_date" id="pickupDate"
+                         min="{{ today }}" value="{{ tomorrow }}">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">Return Date *</label>
+                  <input type="date" class="form-control" name="return_date" id="returnDate"
+                         min="{{ tomorrow }}" value="{{ day_after }}">
+                </div>
+              </div>
+            </div>
+
+            <!-- Hourly datetime inputs -->
+            <div id="hourlyInputs" style="display:none">
+              <div class="alert alert-info border-0 py-2 mb-3 small">
+                <i class="fas fa-clock me-1"></i> Minimum 1 hour. Perfect for short city rides.
+                <strong>Rate: ₹{{ bike.rate_per_hour }}/hr</strong>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">Pickup Date & Time *</label>
+                  <input type="datetime-local" class="form-control" name="pickup_datetime"
+                         id="pickupDatetime" value="{{ now_dt }}">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">Return Date & Time *</label>
+                  <input type="datetime-local" class="form-control" name="return_datetime"
+                         id="returnDatetime" value="{{ later_dt }}">
+                </div>
+              </div>
+            </div>
+
+            <!-- Live price display -->
+            <div class="price-live mt-3">
+              <div class="d-flex justify-content-between mb-1">
+                <span class="text-muted small" id="durationLabel">Duration</span>
+                <span class="fw-semibold small" id="liveDuration">—</span>
+              </div>
+              <div class="d-flex justify-content-between mb-1">
+                <span class="text-muted small">Rate</span>
+                <span class="fw-semibold small" id="liveRate">₹{{ bike.rate_per_day }}/day</span>
+              </div>
+              <div class="d-flex justify-content-between mb-1">
+                <span class="text-muted small">Rental cost</span>
+                <span class="fw-semibold small" id="liveRentalCost">—</span>
+              </div>
+              <div class="d-flex justify-content-between mb-1">
+                <span class="text-muted small">Deposit (refundable)</span>
+                <span class="fw-semibold small text-warning">₹{{ bike.deposit_amount }}</span>
+              </div>
+              <hr class="my-2">
+              <div class="d-flex justify-content-between fw-bold text-success">
+                <span>Total Payable</span>
+                <span id="liveTotal">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Location -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-4 d-flex align-items-center gap-2">
+              <span class="step-circle">2</span> Pickup & Drop Location
+            </h5>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Pickup Location *</label>
+                <select class="form-select" name="pickup_location" required>
+                  <option value="">Select location</option>
+                  {% for loc in (bike.pickup_locations or []) %}
+                  <option value="{{ loc }}">📍 {{ loc }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Drop Location</label>
+                <select class="form-select" name="drop_location">
+                  <option value="">Same as pickup</option>
+                  {% for loc in (bike.pickup_locations or []) %}
+                  <option value="{{ loc }}">📍 {{ loc }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Personal details -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-4 d-flex align-items-center gap-2">
+              <span class="step-circle">3</span> Your Details
+            </h5>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Full Name *</label>
+                <input type="text" class="form-control" name="name"
+                       value="{{ session.get('name','') }}" required placeholder="John Doe">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Phone *</label>
+                <input type="tel" class="form-control" name="phone" required placeholder="+91 98765 43210">
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold">Email *</label>
+                <input type="email" class="form-control" name="email" required placeholder="you@example.com">
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold">Driving Licence Number *</label>
+                <input type="text" class="form-control" name="license_number" required
+                       placeholder="e.g. MH0120230001234">
+                <small class="text-muted">Show original at pickup.</small>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold">Notes</label>
+                <textarea class="form-control" name="notes" rows="2"
+                          placeholder="Helmet size, special requests…"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Terms -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+              <span class="step-circle">4</span> Terms
+            </h5>
+            {% for rule in (bike.rental_rules or []) %}
+            <div class="d-flex gap-2 mb-2">
+              <i class="fas fa-check-circle text-success mt-1 small"></i>
+              <span class="small text-muted">{{ rule }}</span>
+            </div>
+            {% endfor %}
+            <div class="form-check mt-3">
+              <input type="checkbox" class="form-check-input" id="termsCheck" required>
+              <label class="form-check-label fw-semibold" for="termsCheck">
+                I agree to all rental rules & terms *
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-accent btn-lg w-100 fw-bold">
+          <i class="fas fa-arrow-right me-2"></i>Continue to Payment →
+        </button>
+        <p class="text-muted text-center small mt-2">You'll pay securely via Razorpay on the next step.</p>
+      </form>
+    </div>
+
+    <!-- Summary sidebar -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top:80px">
+        <div style="height:175px;overflow:hidden;border-radius:16px 16px 0 0;position:relative">
+          <img src="{{ bike.image }}" alt="{{ bike.name }}" style="width:100%;height:100%;object-fit:cover">
+          <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.6),transparent)"></div>
+          <div style="position:absolute;bottom:10px;left:14px;color:white">
+            <span class="badge bg-primary me-1">{{ bike.brand }}</span>
+            <span class="badge bg-secondary">{{ bike.type|title }}</span>
+          </div>
+        </div>
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-1">{{ bike.name }}</h5>
+          <p class="text-muted small mb-3">{{ bike.engine_cc }}cc · {{ bike.mileage }}kmpl</p>
+          <div class="row g-2 text-center mb-3">
+            <div class="col-6">
+              <div class="bg-light rounded-3 p-2">
+                <div class="fw-bold text-accent">₹{{ bike.rate_per_day }}</div>
+                <div class="text-muted" style="font-size:.7rem">per day</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="bg-light rounded-3 p-2">
+                <div class="fw-bold text-primary">₹{{ bike.rate_per_hour }}</div>
+                <div class="text-muted" style="font-size:.7rem">per hour</div>
+              </div>
+            </div>
+          </div>
+          <div class="bg-success bg-opacity-10 rounded-3 p-3">
+            <h6 class="fw-bold text-success mb-2 small">✅ Included Free</h6>
+            {% for item in ['Helmet','Insurance','GPS Tracking','Roadside Help','First Fill'] %}
+            <div class="small d-flex gap-2"><i class="fas fa-check text-success"></i> {{ item }}</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const RATE_DAY  = {{ bike.rate_per_day }};
+const RATE_HOUR = {{ bike.rate_per_hour }};
+const DEPOSIT   = {{ bike.deposit_amount }};
+let mode = 'daily';
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('rentalModeInput').value = m;
+  document.getElementById('btnDaily').classList.toggle('active', m==='daily');
+  document.getElementById('btnHourly').classList.toggle('active', m==='hourly');
+  document.getElementById('dailyInputs').style.display  = m==='daily'  ? '' : 'none';
+  document.getElementById('hourlyInputs').style.display = m==='hourly' ? '' : 'none';
+  document.getElementById('liveRate').textContent = m==='daily'
+    ? `₹${RATE_DAY}/day` : `₹${RATE_HOUR}/hr`;
+  updatePrice();
+}
+
+function updatePrice() {
+  let units, rate;
+  if (mode === 'daily') {
+    const p = document.getElementById('pickupDate').value;
+    const r = document.getElementById('returnDate').value;
+    if (!p || !r) return;
+    const days = Math.max(Math.round((new Date(r)-new Date(p))/86400000), 1);
+    units = days; rate = RATE_DAY;
+    document.getElementById('liveDuration').textContent = days + ' day(s)';
+    document.getElementById('durationLabel').textContent = 'Days';
+    // Enforce return min
+    document.getElementById('returnDate').min = new Date(new Date(p).getTime()+86400000).toISOString().split('T')[0];
+  } else {
+    const p = document.getElementById('pickupDatetime').value;
+    const r = document.getElementById('returnDatetime').value;
+    if (!p || !r) return;
+    const hrs = Math.max(Math.ceil((new Date(r)-new Date(p))/3600000), 1);
+    units = hrs; rate = RATE_HOUR;
+    document.getElementById('liveDuration').textContent = hrs + ' hour(s)';
+    document.getElementById('durationLabel').textContent = 'Hours';
+  }
+  const cost  = units * rate;
+  const total = cost + DEPOSIT;
+  document.getElementById('liveRentalCost').textContent = '₹' + cost.toLocaleString('en-IN');
+  document.getElementById('liveTotal').textContent      = '₹' + total.toLocaleString('en-IN');
+}
+
+['pickupDate','returnDate','pickupDatetime','returnDatetime'].forEach(id => {
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('change', updatePrice);
+});
+updatePrice();
+</script>
+{% endblock %}
